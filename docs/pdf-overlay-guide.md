@@ -62,6 +62,16 @@ Two calibrated starting points, both centered horizontally (`x` = page width / 2
 
 These are baselines to nudge, not exact drops for your template. Follow the [authoring workflow](#authoring-workflow) to fine-tune against your own background.
 
+The bundled `demo-academy` example, rendered both ways (`prepare_demo.py` generates the templates; run the portrait twin with `lvt-cert dev --config cert.config.portrait.json`):
+
+=== "Landscape"
+
+    ![Landscape demo certificate with name, grade, school and QR](assets/cert-preview-landscape.png)
+
+=== "Portrait"
+
+    ![Portrait demo certificate with name, grade, school and QR](assets/cert-preview-portrait.png)
+
 ## Field spec
 
 ```jsonc
