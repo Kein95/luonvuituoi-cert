@@ -125,7 +125,7 @@ def _draw_portrait_page(c: canvas.Canvas, tier: str, accent, size) -> None:  # t
     c.setFont("Helvetica-Bold", 10)
     c.drawCentredString(w / 2, h - 174, tier)
 
-    # Caption above name=506; overlay lines name/grade=464/school=438 sit below.
+    # Caption above the overlaid name/grade/school block (positions in cert.config.portrait.json).
     c.setFillColor(HexColor("#334155"))
     c.setFont("Helvetica", 12)
     c.drawCentredString(w / 2, 551, "This certificate is awarded to")
@@ -169,7 +169,7 @@ def _draw_certificate_page(c: canvas.Canvas, tier: str, accent, size) -> None:  
     c.setFont("Helvetica-Bold", 10)
     c.drawCentredString(w / 2, h - 164, tier)
 
-    # Caption above name=316; overlay lines name/grade=274/school=248 sit below.
+    # Caption above the overlaid name/grade/school block (positions in cert.config.json).
     c.setFillColor(HexColor("#334155"))
     c.setFont("Helvetica", 12)
     c.drawCentredString(w / 2, 362, "This certificate is awarded to")
