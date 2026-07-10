@@ -77,6 +77,8 @@ Maps logical roles to source column names (i.e. what the Excel/CSV header calls 
 
 Field keys are the logical names the engine fills (e.g. `name`, `school`, `grade`, `dob`, `phone`). `font` must point to a key in the top-level `fonts` registry; `align` is `left` / `center` / `right`; `wrap` (optional) line-wraps at that many characters.
 
+`page_size` is `[width, height]` in points; swap the two for portrait vs landscape. Copy-paste starting coordinates for both orientations are in the [PDF overlay guide → Orientation presets](pdf-overlay-guide.md#orientation-presets).
+
 ## `fonts`
 
 `{ "<key>": "<relative_ttf_path>" }`. Paths cannot be absolute, contain `..`, or start with a drive letter. Keys are the tokens referenced by `layout.fields[*].font`.

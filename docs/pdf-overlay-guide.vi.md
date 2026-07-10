@@ -21,6 +21,47 @@ templates/main.pdf
 
 `layout.page_size` trong config chỉ là gợi ý cho người thiết kế. Renderer dùng MediaBox thực tế của trang template, nên nếu hai giá trị khác nhau thì template được ưu tiên.
 
+## Preset theo hướng trang
+
+Engine không phân biệt hướng: dọc (portrait) hay ngang (landscape) chỉ là kích thước MediaBox khác nhau, mọi tọa độ đều là điểm tuyệt đối tính từ góc dưới-trái. Chọn hướng bằng cách xuất template PDF đúng hướng đó; config chỉ giữ tọa độ. Các khổ giấy thường gặp:
+
+| Khổ | Dọc (w, h) | Ngang (w, h) |
+|-----|------------|--------------|
+| A4 | `(595, 842)` | `(842, 595)` |
+| A5 | `(420, 595)` | `(595, 420)` |
+| Letter | `(612, 792)` | `(792, 612)` |
+
+Hai điểm khởi đầu đã calibrate, đều căn giữa theo chiều ngang (`x` = chiều rộng trang / 2). Bản dọc không có QR; bản ngang đặt QR ở góc dưới-trái.
+
+**Dọc (portrait)** — A4, `(595, 842)`:
+
+```jsonc
+"layout": {
+  "page_size": [595, 842],
+  "fields": {
+    "name":   { "x": 298, "y": 546, "font": "script", "size": 45, "color": "#000099", "align": "center" },
+    "grade":  { "x": 298, "y": 505, "font": "serif",  "size": 14, "color": "#000099", "align": "center" },
+    "school": { "x": 298, "y": 483, "font": "serif",  "size": 14, "color": "#000099", "align": "center", "wrap": 50 }
+  }
+}
+```
+
+**Ngang (landscape)** — A4, `(842, 595)`, QR cách góc dưới-trái 10 mm:
+
+```jsonc
+"layout": {
+  "page_size": [842, 595],
+  "fields": {
+    "name":   { "x": 421, "y": 389, "font": "script", "size": 50, "color": "#079247", "align": "center" },
+    "grade":  { "x": 421, "y": 347, "font": "serif",  "size": 16, "color": "#079247", "align": "center" },
+    "school": { "x": 421, "y": 322, "font": "serif",  "size": 16, "color": "#079247", "align": "center", "wrap": 55 }
+  }
+},
+"features": { "qr_verify": { "enabled": true, "x": 28, "y": 28, "size_pt": 57 } }
+```
+
+Đây là baseline để tinh chỉnh, không phải tọa độ khớp sẵn cho template của bạn. Làm theo [quy trình thiết kế](#quy-trinh-thiet-ke) để căn lại theo nền riêng.
+
 ## Spec field
 
 ```jsonc

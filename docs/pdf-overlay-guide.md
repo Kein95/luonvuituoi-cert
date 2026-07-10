@@ -21,6 +21,47 @@ Points (1/72 of an inch). Following the reportlab convention, the origin is the 
 
 `layout.page_size` in the config is a hint for authors. The renderer uses the template page's actual MediaBox, so if the two disagree, the template wins.
 
+## Orientation presets
+
+Nothing in the engine is orientation-aware: portrait and landscape are just different MediaBox dimensions, and every coordinate is an absolute point from the bottom-left. Pick your orientation by exporting the template PDF that way; the config only holds coordinates. Common page sizes:
+
+| Size | Portrait (w, h) | Landscape (w, h) |
+|------|-----------------|------------------|
+| A4 | `(595, 842)` | `(842, 595)` |
+| A5 | `(420, 595)` | `(595, 420)` |
+| Letter | `(612, 792)` | `(792, 612)` |
+
+Two calibrated starting points, both centered horizontally (`x` = page width / 2). Portrait uses no QR; landscape drops the QR in the bottom-left corner.
+
+**Portrait** — A4, `(595, 842)`:
+
+```jsonc
+"layout": {
+  "page_size": [595, 842],
+  "fields": {
+    "name":   { "x": 298, "y": 546, "font": "script", "size": 45, "color": "#000099", "align": "center" },
+    "grade":  { "x": 298, "y": 505, "font": "serif",  "size": 14, "color": "#000099", "align": "center" },
+    "school": { "x": 298, "y": 483, "font": "serif",  "size": 14, "color": "#000099", "align": "center", "wrap": 50 }
+  }
+}
+```
+
+**Landscape** — A4, `(842, 595)`, QR at 10 mm from the bottom-left:
+
+```jsonc
+"layout": {
+  "page_size": [842, 595],
+  "fields": {
+    "name":   { "x": 421, "y": 389, "font": "script", "size": 50, "color": "#079247", "align": "center" },
+    "grade":  { "x": 421, "y": 347, "font": "serif",  "size": 16, "color": "#079247", "align": "center" },
+    "school": { "x": 421, "y": 322, "font": "serif",  "size": 16, "color": "#079247", "align": "center", "wrap": 55 }
+  }
+},
+"features": { "qr_verify": { "enabled": true, "x": 28, "y": 28, "size_pt": 57 } }
+```
+
+These are baselines to nudge, not exact drops for your template. Follow the [authoring workflow](#authoring-workflow) to fine-tune against your own background.
+
 ## Field spec
 
 ```jsonc
