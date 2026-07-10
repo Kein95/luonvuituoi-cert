@@ -62,6 +62,16 @@ Hai điểm khởi đầu đã calibrate, đều căn giữa theo chiều ngang 
 
 Đây là baseline để tinh chỉnh, không phải tọa độ khớp sẵn cho template của bạn. Làm theo [quy trình thiết kế](#quy-trinh-thiet-ke) để căn lại theo nền riêng.
 
+Ví dụ `demo-academy` kèm sẵn, render cả hai hướng (`prepare_demo.py` sinh template; chạy bản dọc bằng `lvt-cert dev --config cert.config.portrait.json`):
+
+=== "Ngang"
+
+    ![Chứng nhận demo ngang với tên, khối, trường và QR](assets/cert-preview-landscape.png)
+
+=== "Dọc"
+
+    ![Chứng nhận demo dọc với tên, khối, trường và QR](assets/cert-preview-portrait.png)
+
 ## Spec field
 
 ```jsonc
