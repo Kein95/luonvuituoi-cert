@@ -77,6 +77,8 @@ Map vai trò logic với tên cột nguồn (tức là Excel/CSV header gọi l�
 
 Key của field là tên logic mà engine điền (ví dụ `name`, `school`, `grade`, `dob`, `phone`). `font` phải trỏ đến key trong registry `fonts` top-level; `align` là `left` / `center` / `right`; `wrap` (tùy chọn) wrap dòng ở số ký tự đó.
 
+`page_size` là `[rộng, cao]` theo point; đảo hai giá trị để chuyển dọc/ngang. Toạ độ mẫu copy-paste cho cả hai hướng nằm ở [Hướng dẫn overlay PDF → Preset theo hướng trang](pdf-overlay-guide.vi.md#preset-theo-huong-trang).
+
 ## `fonts`
 
 `{ "<key>": "<relative_ttf_path>" }`. Đường dẫn không được tuyệt đối, chứa `..`, hoặc bắt đầu bằng ký tự ổ đĩa. Key là token được tham chiếu bởi `layout.fields[*].font`.

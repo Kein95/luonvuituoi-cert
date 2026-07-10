@@ -27,6 +27,7 @@
     "sbd_col": "sbd",
     "name_col": "full_name",
     "dob_col": "dob",
+    "grade_col": "grade",
     "school_col": "school",
     "phone_col": "phone"
   },
@@ -34,10 +35,13 @@
     "page_size": [842, 595],
     "fields": {
       "name": {
-        "x": 421, "y": 330, "font": "script", "size": 44, "color": "#1E3A8A", "align": "center"
+        "x": 421, "y": 302, "font": "script", "size": 32, "color": "#1E3A8A", "align": "center"
+      },
+      "grade": {
+        "x": 421, "y": 260, "font": "serif", "size": 16, "color": "#334155", "align": "center"
       },
       "school": {
-        "x": 421, "y": 265, "font": "serif", "size": 18, "color": "#0F172A", "align": "center", "wrap": 60
+        "x": 421, "y": 234, "font": "serif", "size": 16, "color": "#0F172A", "align": "center", "wrap": 60
       }
     }
   },
@@ -57,8 +61,8 @@
   "features": {
     "qr_verify": {
       "enabled": true,
-      "x": 720,
-      "y": 40,
+      "x": 703,
+      "y": 59,
       "size_pt": 80
     },
     "shipment": {
