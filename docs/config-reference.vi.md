@@ -77,6 +77,17 @@ Map vai trò logic với tên cột nguồn (tức là Excel/CSV header gọi l�
 
 Key của field là tên logic mà engine điền (ví dụ `name`, `school`, `grade`, `dob`, `phone`). `font` phải trỏ đến key trong registry `fonts` top-level; `align` là `left` / `center` / `right`; `wrap` (tùy chọn) wrap dòng ở số ký tự đó.
 
+Engine vẽ đúng giá trị thô của cột, không in nhãn cố định, nên ý nghĩa của slot do dữ liệu quyết định chứ không phải cái tên: `grade` có thể chứa cấp độ thi (`Level 2`), `school` có thể là tên đơn vị bất kỳ. Với field ngoài bộ built-in, thêm vào `extra_cols` là render được theo tên cột đó:
+
+```jsonc
+"data_mapping": { …, "grade_col": "level", "school_col": "unit", "extra_cols": ["session"] },
+"layout": { "fields": {
+  "grade":   { "x": 421, "y": 274, "font": "serif", "size": 16, "align": "center" },  // chứa "Level 2"
+  "school":  { "x": 421, "y": 248, "font": "serif", "size": 16, "align": "center" },  // chứa tên đơn vị
+  "session": { "x": 421, "y": 224, "font": "serif", "size": 12, "align": "center" }   // extra_col tự định nghĩa
+} }
+```
+
 `page_size` là `[rộng, cao]` theo point; đảo hai giá trị để chuyển dọc/ngang. Toạ độ mẫu copy-paste cho cả hai hướng nằm ở [Hướng dẫn overlay PDF → Preset theo hướng trang](pdf-overlay-guide.vi.md#preset-theo-huong-trang).
 
 ## `fonts`
