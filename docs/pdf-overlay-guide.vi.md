@@ -31,7 +31,7 @@ Engine không phân biệt hướng: dọc (portrait) hay ngang (landscape) ch�
 | A5 | `(420, 595)` | `(595, 420)` |
 | Letter | `(612, 792)` | `(792, 612)` |
 
-Hai điểm khởi đầu đã calibrate, đều căn giữa theo chiều ngang (`x` = chiều rộng trang / 2). Bản dọc không có QR; bản ngang đặt QR ở góc dưới-trái.
+Đây là tọa độ ví dụ `demo-academy` đang dùng, đều căn giữa theo chiều ngang (`x` = chiều rộng trang / 2), QR nằm sát góc dưới-phải bên trong viền.
 
 **Dọc (portrait)** — A4, `(595, 842)`:
 
@@ -39,30 +39,29 @@ Hai điểm khởi đầu đã calibrate, đều căn giữa theo chiều ngang 
 "layout": {
   "page_size": [595, 842],
   "fields": {
-    "name":   { "x": 298, "y": 546, "font": "script", "size": 45, "color": "#000099", "align": "center" },
-    "grade":  { "x": 298, "y": 505, "font": "serif",  "size": 14, "color": "#000099", "align": "center" },
-    "school": { "x": 298, "y": 483, "font": "serif",  "size": 14, "color": "#000099", "align": "center", "wrap": 50 }
+    "name":   { "x": 298, "y": 492, "font": "script", "size": 32, "color": "#1E3A8A", "align": "center" },
+    "grade":  { "x": 298, "y": 450, "font": "serif",  "size": 16, "color": "#334155", "align": "center" },
+    "school": { "x": 298, "y": 424, "font": "serif",  "size": 16, "color": "#0F172A", "align": "center", "wrap": 60 }
   }
-}
+},
+"features": { "qr_verify": { "enabled": true, "x": 456, "y": 59, "size_pt": 80 } }
 ```
 
-**Ngang (landscape)** — A4, `(842, 595)`, QR cách góc dưới-trái 10 mm:
+**Ngang (landscape)** — A4, `(842, 595)`:
 
 ```jsonc
 "layout": {
   "page_size": [842, 595],
   "fields": {
-    "name":   { "x": 421, "y": 389, "font": "script", "size": 50, "color": "#079247", "align": "center" },
-    "grade":  { "x": 421, "y": 347, "font": "serif",  "size": 16, "color": "#079247", "align": "center" },
-    "school": { "x": 421, "y": 322, "font": "serif",  "size": 16, "color": "#079247", "align": "center", "wrap": 55 }
+    "name":   { "x": 421, "y": 302, "font": "script", "size": 32, "color": "#1E3A8A", "align": "center" },
+    "grade":  { "x": 421, "y": 260, "font": "serif",  "size": 16, "color": "#334155", "align": "center" },
+    "school": { "x": 421, "y": 234, "font": "serif",  "size": 16, "color": "#0F172A", "align": "center", "wrap": 60 }
   }
 },
-"features": { "qr_verify": { "enabled": true, "x": 28, "y": 28, "size_pt": 57 } }
+"features": { "qr_verify": { "enabled": true, "x": 703, "y": 59, "size_pt": 80 } }
 ```
 
-Đây là baseline để tinh chỉnh, không phải tọa độ khớp sẵn cho template của bạn. Làm theo [quy trình thiết kế](#quy-trinh-thiet-ke) để căn lại theo nền riêng.
-
-Ví dụ `demo-academy` kèm sẵn, render cả hai hướng (`prepare_demo.py` sinh template; chạy bản dọc bằng `lvt-cert dev --config cert.config.portrait.json`):
+Render cả hai hướng (`prepare_demo.py` sinh template; chạy bản dọc bằng `lvt-cert dev --config cert.config.portrait.json`):
 
 === "Ngang"
 
@@ -71,6 +70,8 @@ Ví dụ `demo-academy` kèm sẵn, render cả hai hướng (`prepare_demo.py` 
 === "Dọc"
 
     ![Chứng nhận demo dọc với tên, khối, trường và QR](assets/cert-preview-portrait.png)
+
+Đây là điểm khởi đầu, không phải tọa độ khớp sẵn cho template của bạn. Làm theo [quy trình thiết kế](#quy-trinh-thiet-ke) để căn lại theo nền riêng.
 
 ## Spec field
 

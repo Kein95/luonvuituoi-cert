@@ -82,9 +82,9 @@ The engine draws the column's raw value and never prints a fixed label, so a slo
 ```jsonc
 "data_mapping": { …, "grade_col": "level", "school_col": "unit", "extra_cols": ["session"] },
 "layout": { "fields": {
-  "grade":   { "x": 421, "y": 274, "font": "serif", "size": 16, "align": "center" },  // holds "Level 2"
-  "school":  { "x": 421, "y": 248, "font": "serif", "size": 16, "align": "center" },  // holds the unit name
-  "session": { "x": 421, "y": 224, "font": "serif", "size": 12, "align": "center" }   // custom extra_col
+  "grade":   { "x": 421, "y": 260, "font": "serif", "size": 16, "align": "center" },  // holds "Level 2"
+  "school":  { "x": 421, "y": 234, "font": "serif", "size": 16, "align": "center" },  // holds the unit name
+  "session": { "x": 421, "y": 208, "font": "serif", "size": 12, "align": "center" }   // custom extra_col
 } }
 ```
 
