@@ -82,9 +82,9 @@ Engine vẽ đúng giá trị thô của cột, không in nhãn cố định, n�
 ```jsonc
 "data_mapping": { …, "grade_col": "level", "school_col": "unit", "extra_cols": ["session"] },
 "layout": { "fields": {
-  "grade":   { "x": 421, "y": 274, "font": "serif", "size": 16, "align": "center" },  // chứa "Level 2"
-  "school":  { "x": 421, "y": 248, "font": "serif", "size": 16, "align": "center" },  // chứa tên đơn vị
-  "session": { "x": 421, "y": 224, "font": "serif", "size": 12, "align": "center" }   // extra_col tự định nghĩa
+  "grade":   { "x": 421, "y": 260, "font": "serif", "size": 16, "align": "center" },  // chứa "Level 2"
+  "school":  { "x": 421, "y": 234, "font": "serif", "size": 16, "align": "center" },  // chứa tên đơn vị
+  "session": { "x": 421, "y": 208, "font": "serif", "size": 12, "align": "center" }   // extra_col tự định nghĩa
 } }
 ```
 

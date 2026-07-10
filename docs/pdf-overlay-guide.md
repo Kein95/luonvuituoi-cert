@@ -31,7 +31,7 @@ Nothing in the engine is orientation-aware: portrait and landscape are just diff
 | A5 | `(420, 595)` | `(595, 420)` |
 | Letter | `(612, 792)` | `(792, 612)` |
 
-Two calibrated starting points, both centered horizontally (`x` = page width / 2). Portrait uses no QR; landscape drops the QR in the bottom-left corner.
+These are the coordinates the bundled `demo-academy` uses, both centered horizontally (`x` = page width / 2) with the QR just inside the bottom-right corner of the border.
 
 **Portrait** — A4, `(595, 842)`:
 
@@ -39,30 +39,29 @@ Two calibrated starting points, both centered horizontally (`x` = page width / 2
 "layout": {
   "page_size": [595, 842],
   "fields": {
-    "name":   { "x": 298, "y": 546, "font": "script", "size": 45, "color": "#000099", "align": "center" },
-    "grade":  { "x": 298, "y": 505, "font": "serif",  "size": 14, "color": "#000099", "align": "center" },
-    "school": { "x": 298, "y": 483, "font": "serif",  "size": 14, "color": "#000099", "align": "center", "wrap": 50 }
+    "name":   { "x": 298, "y": 492, "font": "script", "size": 32, "color": "#1E3A8A", "align": "center" },
+    "grade":  { "x": 298, "y": 450, "font": "serif",  "size": 16, "color": "#334155", "align": "center" },
+    "school": { "x": 298, "y": 424, "font": "serif",  "size": 16, "color": "#0F172A", "align": "center", "wrap": 60 }
   }
-}
+},
+"features": { "qr_verify": { "enabled": true, "x": 456, "y": 59, "size_pt": 80 } }
 ```
 
-**Landscape** — A4, `(842, 595)`, QR at 10 mm from the bottom-left:
+**Landscape** — A4, `(842, 595)`:
 
 ```jsonc
 "layout": {
   "page_size": [842, 595],
   "fields": {
-    "name":   { "x": 421, "y": 389, "font": "script", "size": 50, "color": "#079247", "align": "center" },
-    "grade":  { "x": 421, "y": 347, "font": "serif",  "size": 16, "color": "#079247", "align": "center" },
-    "school": { "x": 421, "y": 322, "font": "serif",  "size": 16, "color": "#079247", "align": "center", "wrap": 55 }
+    "name":   { "x": 421, "y": 302, "font": "script", "size": 32, "color": "#1E3A8A", "align": "center" },
+    "grade":  { "x": 421, "y": 260, "font": "serif",  "size": 16, "color": "#334155", "align": "center" },
+    "school": { "x": 421, "y": 234, "font": "serif",  "size": 16, "color": "#0F172A", "align": "center", "wrap": 60 }
   }
 },
-"features": { "qr_verify": { "enabled": true, "x": 28, "y": 28, "size_pt": 57 } }
+"features": { "qr_verify": { "enabled": true, "x": 703, "y": 59, "size_pt": 80 } }
 ```
 
-These are baselines to nudge, not exact drops for your template. Follow the [authoring workflow](#authoring-workflow) to fine-tune against your own background.
-
-The bundled `demo-academy` example, rendered both ways (`prepare_demo.py` generates the templates; run the portrait twin with `lvt-cert dev --config cert.config.portrait.json`):
+Rendered both ways (`prepare_demo.py` generates the templates; run the portrait twin with `lvt-cert dev --config cert.config.portrait.json`):
 
 === "Landscape"
 
@@ -71,6 +70,8 @@ The bundled `demo-academy` example, rendered both ways (`prepare_demo.py` genera
 === "Portrait"
 
     ![Portrait demo certificate with name, grade, school and QR](assets/cert-preview-portrait.png)
+
+These are starting points, not exact drops for your template. Follow the [authoring workflow](#authoring-workflow) to fine-tune against your own background.
 
 ## Field spec
 
