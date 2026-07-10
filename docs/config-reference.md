@@ -77,6 +77,17 @@ Maps logical roles to source column names (i.e. what the Excel/CSV header calls 
 
 Field keys are the logical names the engine fills (e.g. `name`, `school`, `grade`, `dob`, `phone`). `font` must point to a key in the top-level `fonts` registry; `align` is `left` / `center` / `right`; `wrap` (optional) line-wraps at that many characters.
 
+The engine draws the column's raw value and never prints a fixed label, so a slot is defined by your data, not its name: `grade` can carry an exam level (`Level 2`), `school` any organization or unit name. For anything outside the built-in roles, add it to `extra_cols` and it becomes renderable by that column name:
+
+```jsonc
+"data_mapping": { …, "grade_col": "level", "school_col": "unit", "extra_cols": ["session"] },
+"layout": { "fields": {
+  "grade":   { "x": 421, "y": 274, "font": "serif", "size": 16, "align": "center" },  // holds "Level 2"
+  "school":  { "x": 421, "y": 248, "font": "serif", "size": 16, "align": "center" },  // holds the unit name
+  "session": { "x": 421, "y": 224, "font": "serif", "size": 12, "align": "center" }   // custom extra_col
+} }
+```
+
 `page_size` is `[width, height]` in points; swap the two for portrait vs landscape. Copy-paste starting coordinates for both orientations are in the [PDF overlay guide → Orientation presets](pdf-overlay-guide.md#orientation-presets).
 
 ## `fonts`
