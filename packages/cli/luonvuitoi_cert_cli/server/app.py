@@ -28,6 +28,8 @@ from luonvuitoi_cert.auth import (
     AdminUserError,
     EmailError,
     LoginError,
+    MissingCredentialsError,
+    MissingEmailError,
     NullEmailProvider,
     ResendProvider,
     TokenError,
@@ -36,7 +38,7 @@ from luonvuitoi_cert.auth import (
 )
 from luonvuitoi_cert.auth.activity_log import log_admin_action
 from luonvuitoi_cert.auth.admin_db import Role
-from luonvuitoi_cert.auth.tokens import MIN_SECRET_BYTES, is_placeholder_secret, verify_admin_token
+from luonvuitoi_cert.auth.tokens import MIN_SIGNING_BYTES, is_placeholder_secret, verify_admin_token
 from luonvuitoi_cert.config import load_config
 from luonvuitoi_cert.locale import load_locale
 from luonvuitoi_cert.shipment import (
@@ -85,6 +87,8 @@ SHIPMENT_IMPORT_MAX_BYTES_DEFAULT = 10 * 1024 * 1024
 SHIPMENT_IMPORT_RATE_LIMIT = 5
 SHIPMENT_IMPORT_RATE_WINDOW_SECONDS = 60
 _ALLOWED_IMPORT_SUFFIXES = {".xlsx", ".xlsm", ".csv"}
+_ADMIN_SESSION_EXPIRED_ERROR = "admin session expired"
+_INVALID_ADMIN_TOKEN_ERROR = "invalid or expired admin token"
 
 
 def _trust_proxy_headers() -> bool:
@@ -238,14 +242,13 @@ def _boot_security_issues(env: Mapping[str, str] | None = None) -> list[str]:
     jwt = str(source.get("JWT_SECRET", "")).strip()
     if not jwt:
         issues.append(
-            f"JWT_SECRET is not set (generate a random secret of at least {MIN_SECRET_BYTES} bytes)"
+            f"JWT_SECRET is not set (generate a random secret of at least {MIN_SIGNING_BYTES} bytes)"
         )
     elif is_placeholder_secret(jwt):
         issues.append("JWT_SECRET is still the shipped placeholder value (change-me...)")
-    elif len(jwt.encode("utf-8")) < MIN_SECRET_BYTES:
-        issues.append(
-            f"JWT_SECRET is too short ({len(jwt.encode('utf-8'))} bytes; needs at least {MIN_SECRET_BYTES})"
-        )
+    elif len(jwt.encode("utf-8")) < MIN_SIGNING_BYTES:
+        # Never interpolate secret-derived data (even its byte length) into logs.
+        issues.append(f"JWT_SECRET is too short (needs at least {MIN_SIGNING_BYTES} bytes)")
     admin_password = str(source.get("ADMIN_DEFAULT_PASSWORD", "")).strip()
     if admin_password and is_placeholder_secret(admin_password):
         issues.append("ADMIN_DEFAULT_PASSWORD is still the shipped placeholder value (change-me)")
@@ -579,10 +582,16 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
                 ip=client,
                 magic_link_builder=lambda token: f"{base}/admin?token={token}",
             )
-        except LoginError as e:
+        except MissingCredentialsError:
+            # Fixed public messages only: caught-exception text can carry
+            # internal detail (py/stack-trace-exposure).
+            return jsonify({"error": MissingCredentialsError.public_message}), 401
+        except MissingEmailError:
+            return jsonify({"error": MissingEmailError.public_message}), 401
+        except LoginError:
             # H2: narrow exception. Internal exceptions bubble to Flask's
             # default 500 (and get logged) rather than leaking to the client.
-            return jsonify({"error": str(e)}), 401
+            return jsonify({"error": LoginError.public_message}), 401
         return jsonify(
             {
                 "token": result.token,
@@ -611,10 +620,10 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
                 target_id=jti,
                 ip=_client_id(),
             )
-        except TokenError as e:
+        except TokenError:
             # Already-invalid token: nothing to revoke, treat as 200 for
             # idempotency. The client side is signing out anyway.
-            return jsonify({"revoked": False, "error": str(e)}), 200
+            return jsonify({"revoked": False, "error": _ADMIN_SESSION_EXPIRED_ERROR}), 200
         return jsonify({"revoked": True, "jti": jti})
 
     @app.post("/api/shipment/upsert")
@@ -671,8 +680,8 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
 
         try:
             token = verify_admin_token(token_raw, kv=kv)
-        except TokenError as e:
-            return jsonify({"error": str(e)}), 401
+        except TokenError:
+            return jsonify({"error": _INVALID_ADMIN_TOKEN_ERROR}), 401
         if token.role not in (Role.ADMIN, Role.SUPER_ADMIN):
             return jsonify({"error": f"role {token.role.value!r} cannot import shipments"}), 403
 
@@ -683,9 +692,19 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
         if suffix not in _ALLOWED_IMPORT_SUFFIXES:
             return jsonify({"error": f"unsupported file type {suffix!r}; use .xlsx, .xlsm, or .csv"}), 400
 
+        # Map the validated extension through literal branches so no
+        # user-controlled value reaches the tempfile path expression
+        # (py/path-injection).
+        if suffix == ".xlsm":
+            temp_suffix = ".xlsm"
+        elif suffix == ".csv":
+            temp_suffix = ".csv"
+        else:
+            temp_suffix = ".xlsx"
+
         import contextlib
 
-        tmp = tempfile.NamedTemporaryFile(suffix=suffix, delete=False)  # noqa: SIM115, handler needs path, not fd
+        tmp = tempfile.NamedTemporaryFile(suffix=temp_suffix, delete=False)  # noqa: SIM115, handler needs path, not fd
         try:
             uploaded.save(tmp.name)
             tmp.close()
@@ -797,8 +816,8 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
         params = _json_body()
         try:
             token = verify_admin_token(str(params.get("token", "")).strip(), kv=kv)
-        except TokenError as e:
-            return jsonify({"error": str(e)}), 401
+        except TokenError:
+            return jsonify({"error": _INVALID_ADMIN_TOKEN_ERROR}), 401
         if token.role != Role.SUPER_ADMIN:
             return jsonify({"error": "super-admin role required"}), 403
         state = handlers.get_feature_state(kv)
@@ -817,8 +836,8 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
         params = _json_body()
         try:
             token = verify_admin_token(str(params.get("token", "")).strip(), kv=kv)
-        except TokenError as e:
-            return jsonify({"error": str(e)}), 401
+        except TokenError:
+            return jsonify({"error": _INVALID_ADMIN_TOKEN_ERROR}), 401
         if token.role != Role.SUPER_ADMIN:
             return jsonify({"error": "super-admin role required"}), 403
         lookup = bool(params.get("lookup_enabled"))

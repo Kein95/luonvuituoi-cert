@@ -118,3 +118,22 @@ def test_unknown_cert_env_fails_closed(minimal_project: Path, monkeypatch: pytes
     monkeypatch.setenv("CERT_ENV", "staging")
     with pytest.raises(RuntimeError, match="Invalid CERT_ENV"):
         _boot(minimal_project)
+
+
+def test_development_warning_never_logs_secret_values_or_lengths(
+    minimal_project: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    short_value = "".join(("short", "-value-", "12345"))
+    placeholder_value = "".join(("change-me", "-SUPER-", "ADMIN"))
+    monkeypatch.setenv("CERT_ENV", "development")
+    monkeypatch.setenv("JWT_SECRET", short_value)
+    monkeypatch.setenv("ADMIN_DEFAULT_PASSWORD", placeholder_value)
+    caplog.set_level(logging.DEBUG, logger="luonvuitoi_cert_cli.server.app")
+
+    flask_app = _boot(minimal_project)
+    assert flask_app is not None  # type: ignore[truthy-function]
+    logged = caplog.text
+    assert short_value not in logged
+    assert placeholder_value not in logged
+    assert f"{len(short_value.encode('utf-8'))} bytes" not in logged
+    assert "JWT_SECRET is too short" in logged

@@ -32,7 +32,13 @@ from luonvuitoi_cert.auth.admin_db import (
     update_admin_password,
 )
 from luonvuitoi_cert.auth.email import EmailError, NullEmailProvider, ResendProvider
-from luonvuitoi_cert.auth.login import LoginError, LoginResponse, perform_login
+from luonvuitoi_cert.auth.login import (
+    LoginError,
+    LoginResponse,
+    MissingCredentialsError,
+    MissingEmailError,
+    perform_login,
+)
 from luonvuitoi_cert.auth.magic_link import issue_magic_link, verify_magic_link
 from luonvuitoi_cert.auth.otp import issue_otp, verify_otp
 from luonvuitoi_cert.auth.passwords import hash_password, verify_password
@@ -53,6 +59,8 @@ __all__ = [
     "EmailError",
     "LoginError",
     "LoginResponse",
+    "MissingCredentialsError",
+    "MissingEmailError",
     "NullEmailProvider",
     "ResendProvider",
     "Role",
