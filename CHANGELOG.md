@@ -4,6 +4,8 @@ All notable changes to LUONVUITUOI-CERT. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+- **CI supply-chain hardening**: least-privilege workflow permissions, SHA-pinned actions, gitleaks secret scan, dependency-review, and a push/PR + weekly `pip-audit` gate.
+
 ## [1.1.0] - 2026-12-21
 
 Post-1.0 security + ops hardening pass (PRs #3-#12) plus the 1.1.0 roster-ingest, race-safety, and season-rollover batch.
