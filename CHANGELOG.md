@@ -5,6 +5,7 @@ All notable changes to LUONVUITUOI-CERT. Format follows [Keep a Changelog](https
 ## [Unreleased]
 
 - **CI supply-chain hardening**: least-privilege workflow permissions, SHA-pinned actions, gitleaks secret scan, dependency-review, and a push/PR + weekly `pip-audit` gate.
+- **Security hardening**: per-request CSP nonce headers with every inline `<script>`/`<style>` nonce'd (no `unsafe-inline`), secure session cookie flags in production, `TRUSTED_HOSTS` enforcement, 2 MB request body cap, generic 500 handlers, and dependency bumps (Flask 3.1.3, Werkzeug 3.1.9, plus `pip-audit` fixes).
 
 ## [1.1.0] - 2026-12-21
 

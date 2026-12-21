@@ -14,7 +14,7 @@
   })();
 </script>
 <title>{% block title %}{{ project.name }}{% endblock %}</title>
-<style>
+<style nonce="{{ csp_nonce }}">
 :root {
   color-scheme: light;
 
