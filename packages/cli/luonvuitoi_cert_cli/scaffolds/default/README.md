@@ -25,5 +25,5 @@ lvt-cert dev                # local dev server at http://localhost:5000
 ## Next steps
 
 - Add your certificate template to `templates/` and update `cert.config.json#rounds[*].pdf` + `layout.fields` coordinates.
-- Ingest your real student Excel: `lvt-cert seed --from-excel path/to/your.xlsx` (coming in Phase 12; for now use the generic ingest helper from the Python package).
+- Ingest your real roster (Excel/CSV/JSON): `lvt-cert ingest path/to/your.xlsx --dry-run` first, then `lvt-cert ingest path/to/your.xlsx` (idempotent upsert by SBD; `--replace` requires a clean file and a backup first).
 - Deploy: `vercel deploy` (after customizing `vercel.json`) or build the Docker image.

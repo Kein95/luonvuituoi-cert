@@ -97,7 +97,7 @@ The engine draws the column's raw value and never prints a fixed label, so a slo
 ## `student_search`
 
 - `mode`: `name_dob_captcha` (default) / `name_sbd_captcha` / `sbd_phone`.
-- `admin_mode`: `sbd_auth` (default) / `sbd_phone`. Used by the admin panel's search form.
+- `admin_mode`: `sbd_auth` (default) / `sbd_phone`. Reserved for admin-side lookup; the bundled admin page currently uses SBD + admin session (`sbd_auth`).
 
 ## `admin`
 

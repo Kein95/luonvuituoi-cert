@@ -4,10 +4,16 @@ All notable changes to LUONVUITUOI-CERT. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
-Post-1.0 security + ops hardening pass (PRs #3-#12).
+## [1.1.0] - 2026-12-21
+
+Post-1.0 security + ops hardening pass (PRs #3-#12) plus the 1.1.0 roster-ingest, race-safety, and season-rollover batch.
 
 ### Added
 
+- **`lvt-cert ingest` CLI command**: loads a roster `.xlsx`/`.xlsm`/`.csv`/`.json` into the project SQLite DB using the core readers and schema. Default mode is an idempotent upsert keyed on the SBD column (`data_mapping.sbd_col`) — re-running the same file adds 0 rows and updates only changed fields. `--dry-run` prints the diff report (`to add` / `to update` / `unchanged` / `invalid rows` plus reasons) without creating or touching the DB. `--replace` prints exact `before`/`deleted`/`inserted`/`after` counts and a backup reminder, and refuses to run when the file has invalid rows. Invalid rows produce row-level reasons and a non-zero exit code (valid rows still apply in live upsert mode). Core exports `plan_ingest`, `apply_ingest_plan`, `IngestPlan`, and related plan types.
+- **Roster uniqueness + concurrency safety**: the derived student table now emits an explicit `CREATE UNIQUE INDEX IF NOT EXISTS ux_<table>_<sbd>` alongside the primary key, and the ingest apply path handles a concurrent insert of the same SBD by falling back to an update instead of raising/creating duplicates.
+- **RFC 5987 Unicode `Content-Disposition`**: PDF download and shipment-export routes now use `content_disposition()`, emitting an ASCII-transliterated `filename="..."` fallback plus `filename*=UTF-8''<percent-encoded>`. Vietnamese diacritics (including `Đ`/`đ`, which survive NFD) no longer crash latin-1 header encoding or mojibake; tests cover pure helper + both HTTP routes.
+- **`docs/season-rollout.md` (VI)**: executable season setup checklist covering scaffold → config → template assets → roster → `lvt-cert ingest` (dry-run before apply, backup before `--replace`, exact before/after parity) → env/secrets → build/deploy → screenshot verification, encoding the LVT-AR/1.1.0 lessons.
 - **Shipment-tracking lookup on the student portal**: when `features.shipment` is enabled, the public portal (`/`) now shows a "Track your certificate shipment" card. Recipients enter their registration number plus **name or phone (last-4)** to see delivery status + allowlisted public fields. The phone field appears only when `data_mapping.phone_col` is configured; the lookup always requires its own CAPTCHA. EN + VI strings included.
 - **QR image upload on Certificate-Checker**: operators can drop a screenshot or photo of a printed QR (PNG/JPG/WebP) into the verifier page; client-side `jsQR` decode auto-fills the existing `blob` textarea and triggers verify. Pure-frontend (zero backend changes), bundled vendor file `static/jsqr.min.js` (Apache-2.0, operator-vendored; see `packages/core/luonvuitoi_cert/static/README.md`). New `/static/<name>` dispatcher route with strict allowlist (filename regex, MIME allowlist, no traversal) and `Cache-Control: public, max-age=31536000, immutable`. Decode-bomb guard: `createImageBitmap` with `resizeWidth/resizeHeight` so the browser downscales during decode rather than after, so a 9 MB JPEG that would decompress to 25 000×25 000 px never materializes at full resolution. Upload button hidden when the decoder isn't loaded so the manual paste flow keeps working in vendored-asset-absent deploys. New EN/VI locale strings under `verify.upload_*`. End-to-end Flask-test-client coverage of the `/static` route (5 tests) plus reader-level coverage of name validation + traversal vectors (8 tests) plus 6 template-render tests.
 - **Shipment draft state machine**: admins can now curate drafts (filter by column / result tier / external SBD list), export a batch to carrier-ready Excel, then hard-lock. Once the carrier returns tracking data, the bulk-import hook flips matching drafts from `exported` to `promoted` automatically. New `shipment_draft` table, `lvt-cert shipment draft add/list/cancel` + `lvt-cert shipment export` CLI group, and `POST /api/admin/shipments/draft{,/list,/cancel}` + `POST /api/admin/shipments/export` API endpoints. `features.shipment.import.profiles.<carrier>.export_template` config drives the carrier-specific column headers.
@@ -59,7 +65,7 @@ Post-1.0 security + ops hardening pass (PRs #3-#12).
 ### Security
 
 - **Login rate limiting**: `/api/admin/login` is now throttled (10/min per IP **and** per submitted email), closing the only public credential-guessing surface that lacked a limit. Bounds password brute-force and caps OTP-guess volume within the code's TTL window.
-- **Boot guard for placeholder secrets**: the app refuses to start (and tokens refuse to sign/verify) when `JWT_SECRET` or `ADMIN_DEFAULT_PASSWORD` is still the shipped `change-me…` placeholder, so a copy-`.env`-unedited deploy can't run with a public-repo signing secret or a guessable super-admin password.
+- **Boot fail-fast guard for insecure defaults**: production mode (`CERT_ENV=production` / `VERCEL_ENV=production`) refuses to boot on placeholder or short `JWT_SECRET`, placeholder `ADMIN_DEFAULT_PASSWORD`, or enabled debug env vars, listing every violation; development mode logs warnings. Tokens also refuse to sign/verify placeholder or short secrets, so a copy-`.env`-unedited deploy cannot run with a public-repo signing secret or a guessable super-admin password.
 - **Shipment lookup identity factor**: `POST /api/shipment/lookup` now requires the recipient to confirm identity by **name OR phone** (last-4) on top of CAPTCHA + rate limit, and honours the public-lookup freeze, so a guessable, sequential SBD can no longer enumerate shipment status / allowlisted PII, and an embargo covers this surface too.
 - **`KV_BACKEND` env honoured**: `open_kv` now lets the `KV_BACKEND` env var (advertised in `.env` / compose) override `config.features.kv_backend` instead of being inert; combined with the multi-worker hard error, the documented knob actually selects the backend.
 - **Scaffold deploy hardening**: `lvt-cert init` `.env.example` now ships `PUBLIC_BASE_URL`, `ALLOWED_ORIGINS`, `TRUST_PROXY_HEADERS`, and `FORCE_HSTS` (previously omitted), so a scaffolded deploy no longer silently falls back to a spoofable Host header for magic-link / QR URLs and wildcard CORS.
@@ -71,6 +77,9 @@ Post-1.0 security + ops hardening pass (PRs #3-#12).
 
 - Explicit H1 (SQL-identifier allowlist model) + H6 (CSRF posture guardrail) notes in `SECURITY.md`.
 - Per-project audit-log PII hygiene rule in `CONTRIBUTING.md`.
+- **Docs drift cleanup**: `docs/user-guide.md` + `.vi.md` now reference the real config keys/UI (`student_search.mode`, `data_mapping`, `features.shipment`, `admin.auth_mode`) and drop phantom `features.student_search_modes`, `features.student_fields`, `admin.editable_fields` claims; `config-reference` clarifies `student_search.admin_mode`; `packages/cli/README.md` replaced stub sections with real command reference including `ingest`; `docs/deploy-docker.md` + `.vi.md` align `WEB_CONCURRENCY` default with the Dockerfile (`1`) and document the production boot guard.
+- **Season rollout checklist**: `docs/season-rollout.md` (VI) added to the docs nav.
+- **Copyright + versions**: `LICENSE` and `mkdocs.yml` copyright updated to 2027; `luonvuitoi-cert` and `luonvuitoi-cert-cli` bumped to `1.1.0`.
 
 ## [1.0.0] - 2026-04-22
 
@@ -132,4 +141,5 @@ First public release. Extracts a config-driven certificate portal toolkit from t
 - Postgres/Turso data-layer adapter for deployments that outgrow SQLite.
 - CLI for managing admin users (today: the Python API in `luonvuitoi_cert.auth`).
 
+[1.1.0]: https://github.com/Kein95/luonvuituoi-cert/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Kein95/luonvuituoi-cert/releases/tag/v1.0.0

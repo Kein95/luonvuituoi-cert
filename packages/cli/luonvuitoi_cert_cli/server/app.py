@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import secrets
+from collections.abc import Mapping
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
 
@@ -19,7 +20,7 @@ from flask import Flask, Response, g, jsonify, make_response, request
 from luonvuitoi_cert import api as handlers
 from luonvuitoi_cert.api.admin_list import AdminListError
 from luonvuitoi_cert.api.admin_update import AdminUpdateError
-from luonvuitoi_cert.api.security import get_allowed_origins
+from luonvuitoi_cert.api.security import content_disposition, get_allowed_origins
 from luonvuitoi_cert.auth import (
     ActivityLog,
     AdminUserError,
@@ -33,7 +34,7 @@ from luonvuitoi_cert.auth import (
 )
 from luonvuitoi_cert.auth.activity_log import log_admin_action
 from luonvuitoi_cert.auth.admin_db import Role
-from luonvuitoi_cert.auth.tokens import is_placeholder_secret, verify_admin_token
+from luonvuitoi_cert.auth.tokens import MIN_SECRET_BYTES, is_placeholder_secret, verify_admin_token
 from luonvuitoi_cert.config import load_config
 from luonvuitoi_cert.locale import load_locale
 from luonvuitoi_cert.shipment import (
@@ -166,25 +167,89 @@ def _to_jsonable(value):  # type: ignore[no-untyped-def]
     return value
 
 
-def _assert_no_placeholder_secrets() -> None:
-    """Refuse to boot if security-critical secrets are still .env placeholders.
+_BOOT_PRODUCTION_ALIASES = frozenset({"production", "prod", "enforce"})
+_BOOT_DEVELOPMENT_ALIASES = frozenset({"development", "dev", "test", "local"})
+_TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
+_DEBUG_ENV_VARS = ("CERT_DEBUG", "FLASK_DEBUG", "DEBUG")
+
+
+def _boot_mode(env: Mapping[str, str] | None = None) -> str:
+    """Resolve the boot mode from ``CERT_ENV`` (fallback: Vercel env).
+
+    ``production`` / ``prod`` / ``enforce`` map to production; ``development``
+    / ``dev`` / ``test`` / ``local`` map to development. An unset ``CERT_ENV``
+    defaults to development locally and production when Vercel says
+    ``VERCEL_ENV=production``. Unknown values refuse to boot (fail closed).
+    """
+    source = os.environ if env is None else env
+    raw = str(source.get("CERT_ENV", "")).strip().lower()
+    if not raw:
+        if str(source.get("VERCEL_ENV", "")).strip().lower() == "production":
+            return "production"
+        return "development"
+    if raw in _BOOT_PRODUCTION_ALIASES:
+        return "production"
+    if raw in _BOOT_DEVELOPMENT_ALIASES:
+        return "development"
+    raise RuntimeError(
+        f"Invalid CERT_ENV={raw!r}. Use 'production' (alias: prod, enforce) or "
+        "'development' (alias: dev, test, local)."
+    )
+
+
+def _boot_security_issues(env: Mapping[str, str] | None = None) -> list[str]:
+    """List every insecure-default violation, one human-readable line each."""
+    source = os.environ if env is None else env
+    issues: list[str] = []
+    jwt = str(source.get("JWT_SECRET", "")).strip()
+    if not jwt:
+        issues.append(
+            f"JWT_SECRET is not set (generate a random secret of at least {MIN_SECRET_BYTES} bytes)"
+        )
+    elif is_placeholder_secret(jwt):
+        issues.append("JWT_SECRET is still the shipped placeholder value (change-me...)")
+    elif len(jwt.encode("utf-8")) < MIN_SECRET_BYTES:
+        issues.append(
+            f"JWT_SECRET is too short ({len(jwt.encode('utf-8'))} bytes; needs at least {MIN_SECRET_BYTES})"
+        )
+    admin_password = str(source.get("ADMIN_DEFAULT_PASSWORD", "")).strip()
+    if admin_password and is_placeholder_secret(admin_password):
+        issues.append("ADMIN_DEFAULT_PASSWORD is still the shipped placeholder value (change-me)")
+    debug_vars = [
+        name for name in _DEBUG_ENV_VARS if str(source.get(name, "")).strip().lower() in _TRUE_VALUES
+    ]
+    if debug_vars:
+        issues.append(f"debug mode is enabled via {', '.join(debug_vars)} (must be off in production)")
+    return issues
+
+
+def _assert_boot_security(env: Mapping[str, str] | None = None) -> None:
+    """Fail fast on insecure defaults in production; warn in development.
 
     A copy-.env-unedited deploy would otherwise sign admin JWTs with a
-    public-repo secret and stand up a ``change-me`` super-admin. Fail loud at
-    startup rather than serve an insecure portal. (``JWT_SECRET`` is also
-    re-checked at token time; this is the fail-fast boot guard for both knobs.)
+    public-repo secret and stand up a ``change-me`` super-admin. In production
+    (``CERT_ENV=production``, or ``VERCEL_ENV=production`` on Vercel) every
+    violated setting is listed in one RuntimeError; in development the same
+    list is logged as warnings so local work stays frictionless.
     """
-    for name in ("JWT_SECRET", "ADMIN_DEFAULT_PASSWORD"):
-        value = os.getenv(name, "")
-        if value and is_placeholder_secret(value):
-            raise RuntimeError(
-                f"{name} is still the shipped placeholder value. Set a real "
-                "secret before starting (see .env.example / SECURITY.md)."
-            )
+    mode = _boot_mode(env)
+    issues = _boot_security_issues(env)
+    if not issues:
+        return
+    if mode == "production":
+        details = "\n".join(f"  - {issue}" for issue in issues)
+        raise RuntimeError(
+            "Refusing to boot in production mode with insecure defaults:\n"
+            f"{details}\n"
+            "Fix these settings (see .env.example / SECURITY.md) or set "
+            "CERT_ENV=development for local work."
+        )
+    for issue in issues:
+        _LOGGER.warning("Insecure development default (allowed only in development): %s", issue)
 
 
 def build_app(config_path: Path, project_root: Path) -> Flask:
-    _assert_no_placeholder_secrets()
+    _assert_boot_security()
     config = load_config(config_path)
     locale = load_locale(config.project.locale)
     kv = open_kv(config, project_root)
@@ -404,7 +469,7 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
                 pass
         flask_resp: Response = make_response(resp_obj.pdf_bytes)
         flask_resp.headers["Content-Type"] = resp_obj.content_type
-        flask_resp.headers["Content-Disposition"] = f'attachment; filename="{resp_obj.filename}"'
+        flask_resp.headers["Content-Disposition"] = content_disposition(resp_obj.filename)
         return flask_resp
 
     @app.post("/api/verify")
@@ -663,7 +728,7 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
         flask_resp.headers["Content-Type"] = (
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         )
-        flask_resp.headers["Content-Disposition"] = f'attachment; filename="{result.filename}"'
+        flask_resp.headers["Content-Disposition"] = content_disposition(result.filename)
         flask_resp.headers["X-Shipment-Batch-Id"] = result.batch_id
         flask_resp.headers["X-Shipment-Row-Count"] = str(result.row_count)
         return flask_resp

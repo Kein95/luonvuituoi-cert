@@ -11,7 +11,7 @@ import typer
 from rich.console import Console
 
 from . import __version__
-from .commands import dev, gen_keys, import_shipments, init, seed, shipment
+from .commands import dev, gen_keys, import_shipments, ingest, init, seed, shipment
 
 console = Console()
 
@@ -25,6 +25,10 @@ app = typer.Typer(
 app.command(name="init", help="Scaffold a new certificate portal project.")(init.init_project)
 app.command(name="gen-keys", help="Generate RSA keypair for QR signing.")(gen_keys.gen_keys)
 app.command(name="seed", help="Generate fake students for local testing.")(seed.seed)
+app.command(
+    name="ingest",
+    help="Load a roster Excel/CSV/JSON into the project SQLite database (idempotent upsert by SBD).",
+)(ingest.ingest)
 app.command(name="dev", help="Run the portal locally.")(dev.dev)
 app.command(
     name="import-shipments",

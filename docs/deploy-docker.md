@@ -4,7 +4,7 @@ Self-host when you want persistent SQLite instead of the Vercel `/tmp` dance, or
 
 ## The bundled image
 
-The repo root ships a `Dockerfile` that installs the core engine + gunicorn and serves the Flask dev server on port 8000. It is fine for small-org production: a single worker handles ~30 req/s on cheap hardware.
+The repo root ships a `Dockerfile` that installs the core engine + gunicorn and serves the Flask app on port 8000. It is fine for small-org production: the default single gunicorn worker handles ~30 req/s on cheap hardware.
 
 ```bash
 docker build -t my-portal:latest .
@@ -14,8 +14,9 @@ docker build -t my-portal:latest .
 
 ```bash
 docker run --rm -p 8000:8000 \
+  -e CERT_ENV=production \
   -e JWT_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')" \
-  -e ADMIN_DEFAULT_PASSWORD="change-me" \
+  -e ADMIN_DEFAULT_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(24))')" \
   -e PUBLIC_BASE_URL="https://mycerts.example" \
   -e ALLOWED_ORIGINS="https://mycerts.example" \
   -e TRUST_PROXY_HEADERS=1 \
@@ -29,12 +30,14 @@ docker run --rm -p 8000:8000 \
 
 | Name | Why |
 |------|-----|
-| `JWT_SECRET` | Required. No ephemeral fallback. |
+| `CERT_ENV` | Set to `production` for a deploy. The boot guard then refuses to start on placeholder/short `JWT_SECRET`, placeholder `ADMIN_DEFAULT_PASSWORD`, or debug env vars, listing every violated setting. |
+| `JWT_SECRET` | Required. At least 32 bytes; no ephemeral fallback. |
+| `ADMIN_DEFAULT_PASSWORD` | Must not be the shipped `change-me` placeholder in production. |
 | `PUBLIC_BASE_URL` | Pins magic-link + QR URLs. |
 | `ALLOWED_ORIGINS` | CORS whitelist; scope down from `*` once the front-end origin is known. |
 | `TRUST_PROXY_HEADERS=1` | Enable only when the Nginx/Caddy reverse proxy below is in place. Without a proxy rewriting `X-Forwarded-For`, leave at `0`; otherwise clients can spoof their IP and bypass rate limits. |
 | `FORCE_HSTS=1` | Enable once the reverse proxy terminates TLS. |
-| `WEB_CONCURRENCY` | Defaults to `2`. With `KV_BACKEND=local` + >1 worker, startup logs a warning, since the local file KV is not cross-process safe. Switch to `upstash` when scaling. |
+| `WEB_CONCURRENCY` | Defaults to `1` (see `Dockerfile`). With `KV_BACKEND=local`, startup raises when `WEB_CONCURRENCY > 1` because the local file KV is not cross-process safe; switch to `upstash` or `vercel-kv` before scaling workers. |
 | `GSHEET_WEBHOOK_URL` | Optional. Must be `https://…`. |
 
 ### Mounted volumes
@@ -77,10 +80,10 @@ Stop the container (or use SQLite's `.backup` command against a live DB), tar up
 
 ## Scaling
 
-The Flask dev server is single-process; gunicorn spawns multiple workers but they share nothing in memory. That's fine because:
+The default container runs one gunicorn worker; adding workers shares nothing in memory. Keep `WEB_CONCURRENCY=1` with `KV_BACKEND=local`. If you scale out, switch to a shared KV backend (`upstash` or `vercel-kv`) and set `ALLOWED_ORIGINS` accordingly:
 
-- The rate limiter + CAPTCHA live in the configured KV backend (Upstash REST, Vercel KV REST, or a shared `LocalFileKV` mount). Use Upstash if you want multi-host.
-- SQLite writes serialize per database file, which is adequate for sub-second admin edits.
+- Rate limits + single-use CAPTCHA/OTP/magic-link tokens live in the configured KV backend; `local` is single-process only.
+- SQLite writes serialize per database file, which is adequate for sub-second admin edits in one worker; do not point multiple containers at the same SQLite file on a network filesystem.
 - The FontRegistry is per-process, so extra workers just re-register fonts on first request.
 
 If you outgrow SQLite (~hundreds of writes/sec), swap the data layer to Postgres. The repository pattern in `luonvuitoi_cert.storage` is a small target for a new backend.

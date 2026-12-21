@@ -39,9 +39,26 @@ class TableSpec:
     name: str
     columns: tuple[ColumnSpec, ...]
 
+    def primary_key(self) -> ColumnSpec:
+        for col in self.columns:
+            if col.is_primary:
+                return col
+        raise SchemaError(f"table {self.name!r} has no primary key column")
+
     def create_sql(self) -> str:
         cols = ",\n  ".join(c.sql() for c in self.columns)
         return f'CREATE TABLE IF NOT EXISTS "{self.name}" (\n  {cols}\n);'
+
+    def unique_index_sql(self) -> str:
+        """Explicit UNIQUE index on the primary key column.
+
+        SQLite already enforces the PRIMARY KEY constraint on newly created
+        tables, but emitting the index explicitly also guards pre-existing
+        legacy tables and gives `INSERT ... ON CONFLICT` a named uniqueness
+        target for the roster/issue path.
+        """
+        pk = self.primary_key()
+        return f'CREATE UNIQUE INDEX IF NOT EXISTS "ux_{self.name}_{pk.name}" ON "{self.name}" ("{pk.name}");'
 
 
 def _validate_ident(name: str, field: str) -> str:
@@ -92,5 +109,9 @@ def build_schema(config: CertConfig) -> list[TableSpec]:
 
 
 def render_create_sql(tables: Iterable[TableSpec]) -> str:
-    """Combine multiple CREATE TABLE statements into one migration script."""
-    return "\n\n".join(t.create_sql() for t in tables) + "\n"
+    """Combine table + unique-index statements into one migration script."""
+    statements: list[str] = []
+    for table in tables:
+        statements.append(table.create_sql())
+        statements.append(table.unique_index_sql())
+    return "\n\n".join(statements) + "\n"

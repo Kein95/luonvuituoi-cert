@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from urllib.parse import quote
+
 import pytest
 from luonvuitoi_cert.api.security import (
     DEFAULT_ALLOWED_ORIGINS,
     MAX_REQUEST_BYTES_DEFAULT,
     SecurityError,
     clean_sbd,
+    content_disposition,
     get_allowed_origins,
     sanitize_filename,
     validate_request_size,
@@ -79,6 +82,37 @@ def test_sanitize_filename_collapses_whitespace() -> None:
 def test_sanitize_filename_falls_back_to_default() -> None:
     assert sanitize_filename("") == "certificate.pdf"
     assert sanitize_filename("...") == "certificate.pdf"
+
+
+# ── content_disposition ─────────────────────────────────────────────
+
+
+def test_content_disposition_vietnamese_uses_rfc5987_and_ascii_fallback() -> None:
+    """Đ/đ survives NFD; it must be explicitly transliterated in the ASCII fallback."""
+    filename = "Chứng-chỉ-đặc-biệt-Đặng-Đào.pdf"
+    header = content_disposition(filename)
+    assert header == (
+        'attachment; filename="Chung-chi-dac-biet-Dang-Dao.pdf"; '
+        f"filename*=UTF-8''{quote(filename, safe='')}"
+    )
+    # WSGI headers are latin-1; the value must never contain raw Vietnamese bytes.
+    header.encode("latin-1")
+    assert all(ord(ch) < 128 for ch in header)
+    assert "Đ" not in header
+    assert "đ" not in header
+
+
+def test_content_disposition_ascii_name_is_unchanged_and_encodable() -> None:
+    header = content_disposition("demo-academy-main-S-12345.pdf")
+    assert 'filename="demo-academy-main-S-12345.pdf"' in header
+    assert "filename*=UTF-8''demo-academy-main-S-12345.pdf" in header
+    header.encode("latin-1")
+
+
+def test_content_disposition_empty_falls_back_to_default() -> None:
+    header = content_disposition("")
+    assert 'filename="certificate.pdf"' in header
+    assert "filename*=UTF-8''certificate.pdf" in header
 
 
 # ── get_allowed_origins ─────────────────────────────────────────────

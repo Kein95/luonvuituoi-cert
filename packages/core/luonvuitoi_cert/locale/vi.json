@@ -1,11 +1,29 @@
 {
+  "nav": {
+    "home": "Cổng",
+    "verify": "Xác minh",
+    "admin": "Quản trị"
+  },
+  "fields": {
+    "full_name": "Họ và tên",
+    "dob": "Ngày sinh",
+    "sbd": "Số báo danh",
+    "grade": "Khối",
+    "phone": "Số điện thoại",
+    "school": "Trường",
+    "result": "Kết quả"
+  },
   "portal": {
     "title": "Cổng Chứng chỉ",
     "subtitle": "Tra cứu và tải chứng chỉ của bạn",
     "search_button": "Tra cứu",
     "download_button": "Tải về",
     "verify_button": "Xác minh",
-    "captcha_label": "Vui lòng nhập captcha"
+    "captcha_label": "Vui lòng nhập captcha",
+    "captcha_refresh": "Làm mới captcha",
+    "available_certs": "Chứng chỉ hiện có",
+    "nav_aria": "Điều hướng chính",
+    "skip_to_content": "Chuyển đến nội dung chính"
   },
   "search": {
     "label_name": "Họ và tên",
@@ -19,7 +37,11 @@
     "rate_limited": "Bạn thao tác quá nhanh. Vui lòng chờ một lát rồi thử lại.",
     "admin_required": "Cần đăng nhập quản trị.",
     "expired": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
-    "server": "Đã có lỗi xảy ra. Vui lòng thử lại."
+    "server": "Đã có lỗi xảy ra. Vui lòng thử lại.",
+    "network": "Lỗi kết nối. Vui lòng kiểm tra mạng và thử lại.",
+    "http": "Máy chủ trả về mã lỗi HTTP $status.",
+    "bad_response": "Phản hồi không hợp lệ từ máy chủ.",
+    "invalid_credentials": "Thông tin đăng nhập không hợp lệ."
   },
   "shipment": {
     "title": "Tra cứu vận chuyển chứng chỉ",
@@ -35,20 +57,54 @@
   "verify": {
     "title": "Xác minh Chứng chỉ",
     "subtitle": "Quét mã QR trên chứng chỉ in để xác minh tính xác thực.",
+    "label_blob": "Nội dung QR",
     "valid": "Chữ ký hợp lệ",
     "tampered": "Chữ ký không khớp. Chứng chỉ có thể đã bị chỉnh sửa.",
     "upload_image": "Tải ảnh QR lên",
     "upload_no_qr": "Không phát hiện mã QR trong ảnh.",
     "upload_too_large": "Ảnh quá lớn (tối đa 10 MB).",
     "upload_unavailable": "Bộ giải mã QR không sẵn sàng.",
-    "upload_read_failed": "Không đọc được ảnh."
+    "upload_read_failed": "Không đọc được ảnh.",
+    "field": {
+      "sbd": "Số báo danh",
+      "round_id": "Đợt",
+      "subject_code": "Môn",
+      "result": "Kết quả",
+      "issued_at": "Ngày cấp"
+    }
   },
   "admin": {
     "title": "Trang Quản trị",
+    "login_subtitle": "Đăng nhập bằng tài khoản quản trị.",
+    "label_email": "Email",
+    "label_password": "Mật khẩu",
+    "label_otp": "Mã xác minh",
     "sign_in": "Đăng nhập",
     "sign_out": "Đăng xuất",
+    "otp_sent": "Kiểm tra email để lấy mã xác minh.",
+    "magic_sent": "Kiểm tra email để mở liên kết đăng nhập.",
     "students": "Học sinh",
     "shipments": "Vận chuyển",
-    "activity_log": "Nhật ký hoạt động"
+    "activity_log": "Nhật ký hoạt động",
+    "features_title": "Bề mặt công khai",
+    "features_subtitle": "Chỉ dành cho super-admin. Tải chứng chỉ phụ thuộc vào tra cứu.",
+    "features_lookup": "Bật tra cứu công khai",
+    "features_download": "Bật tải chứng chỉ công khai",
+    "features_save": "Lưu",
+    "lookup_title": "Tra cứu học sinh",
+    "list_title": "Danh sách học sinh",
+    "list_hint": "Lọc theo ít nhất một trường. Họ tên khớp từ 2 ký tự; số điện thoại khớp 4 số cuối.",
+    "list_empty": "Không có học sinh nào khớp bộ lọc.",
+    "list_truncated": "Đang hiển thị $shown trên $total kết quả.",
+    "list_count": "Tổng kết quả: $total",
+    "list_name": "Họ và tên",
+    "list_dob": "Ngày sinh",
+    "list_phone": "Số điện thoại (4 số cuối)",
+    "list_round": "Đợt",
+    "list_submit": "Liệt kê học sinh",
+    "list_all_rounds": "Tất cả các đợt",
+    "list_error_filter": "Nhập ít nhất một trường lọc. Họ tên cần tối thiểu 2 ký tự.",
+    "list_col_extra": "Trường / Chi tiết",
+    "error": "Đã có lỗi xảy ra. Vui lòng thử lại."
   }
 }

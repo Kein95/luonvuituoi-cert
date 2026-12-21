@@ -13,12 +13,28 @@ from luonvuitoi_cert.ingest.base import IngestError, IngestResult
 from luonvuitoi_cert.ingest.csv_reader import read_csv
 from luonvuitoi_cert.ingest.excel_reader import read_excel
 from luonvuitoi_cert.ingest.json_reader import read_json
-from luonvuitoi_cert.ingest.orchestrator import ingest_rows
+from luonvuitoi_cert.ingest.orchestrator import (
+    IngestApplyResult,
+    IngestPlan,
+    PlannedAddition,
+    PlannedUpdate,
+    RowIssue,
+    apply_ingest_plan,
+    ingest_rows,
+    plan_ingest,
+)
 
 __all__ = [
+    "IngestApplyResult",
     "IngestError",
+    "IngestPlan",
     "IngestResult",
+    "PlannedAddition",
+    "PlannedUpdate",
+    "RowIssue",
+    "apply_ingest_plan",
     "ingest_rows",
+    "plan_ingest",
     "read_csv",
     "read_excel",
     "read_json",

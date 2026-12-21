@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import re
 import unicodedata
+from urllib.parse import quote
 
 DEFAULT_ALLOWED_ORIGINS = ("*",)
 """Opt-in wildcard for the public student portal.
@@ -88,3 +89,29 @@ def sanitize_filename(name: str, *, default: str = "certificate.pdf") -> str:
     cleaned = _UNSAFE_FS_CHARS.sub("_", normalized)
     cleaned = _MULTI_WS.sub(" ", cleaned).strip(" .")
     return cleaned or default
+
+
+def _ascii_fallback_filename(filename: str) -> str:
+    """Transliterate a filename to ASCII for the legacy ``filename=`` parameter."""
+    transliterated = filename.replace("đ", "d").replace("Đ", "D")
+    decomposed = unicodedata.normalize("NFD", transliterated)
+    stripped = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+    ascii_only = stripped.encode("ascii", "ignore").decode("ascii")
+    ascii_only = _UNSAFE_FS_CHARS.sub("_", ascii_only)
+    ascii_only = _MULTI_WS.sub(" ", ascii_only).strip(" .")
+    return ascii_only or "certificate.pdf"
+
+
+def content_disposition(filename: str, *, disposition: str = "attachment") -> str:
+    """Build an ASCII-safe header value with an RFC 5987 UTF-8 filename.
+
+    HTTP header values are latin-1 encoded at the WSGI boundary, so a raw
+    Vietnamese name (e.g. ``Đ``, ``ễ``) either raises a latin-1 encode error
+    or gets mojibake'd. The header carries a transliterated ASCII fallback
+    for old clients plus ``filename*=UTF-8''<percent-encoded>`` for modern
+    browsers.
+    """
+    safe = sanitize_filename(filename)
+    fallback = _ascii_fallback_filename(safe)
+    encoded = quote(safe, safe="")
+    return f"{disposition}; filename=\"{fallback}\"; filename*=UTF-8''{encoded}"

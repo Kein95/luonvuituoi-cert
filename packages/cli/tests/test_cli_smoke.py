@@ -25,7 +25,7 @@ def test_version() -> None:
 def test_help_lists_all_subcommands() -> None:
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
-    for name in ("init", "gen-keys", "seed", "dev"):
+    for name in ("init", "gen-keys", "seed", "ingest", "dev"):
         assert name in result.stdout
 
 
