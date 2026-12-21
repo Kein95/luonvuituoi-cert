@@ -106,5 +106,11 @@
     "list_error_filter": "Nhập ít nhất một trường lọc. Họ tên cần tối thiểu 2 ký tự.",
     "list_col_extra": "Trường / Chi tiết",
     "error": "Đã có lỗi xảy ra. Vui lòng thử lại."
+  },
+  "theme": {
+    "label": "Giao diện",
+    "neo": "Gốc",
+    "clay": "Mềm",
+    "soft_switch": "Giao diện: Gốc / Mềm"
   }
 }

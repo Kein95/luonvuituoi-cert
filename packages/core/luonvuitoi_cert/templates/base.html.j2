@@ -3,6 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='6'%20fill='%23FFD53A'%20stroke='%23333333'%20stroke-width='2'/%3E%3Cpath%20d='M8%2016l6%206%2010-12'%20fill='none'%20stroke='%23111111'%20stroke-width='3'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E">
+<script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+  (function () {
+    try {
+      if (window.localStorage.getItem('cert-theme') === 'clay') {
+        document.documentElement.setAttribute('data-theme', 'clay');
+      }
+    } catch (e) {}
+  })();
+</script>
 <title>{% block title %}{{ project.name }}{% endblock %}</title>
 <style>
 :root {
@@ -181,7 +191,14 @@ textarea:focus-visible,
   font-size: clamp(1.25rem, 2.5vw, 1.5rem);
   color: var(--c-ink);
 }
-.nav { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.header-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.nav { display: flex; flex-wrap: wrap; gap: 8px; }
 .nav a {
   min-height: 44px;
   display: inline-flex;
@@ -201,15 +218,34 @@ textarea:focus-visible,
 .nav a:active { transform: translate(1px, 1px); box-shadow: none; }
 .nav a.active,
 .nav a[aria-current="page"] {
-  background: var(--c-accent-3);
-  color: var(--c-ink-deep);
+  background: var(--c-nav-active-bg, var(--c-accent-3));
+  color: var(--c-nav-active-ink, var(--c-ink-deep));
   box-shadow: 3px 3px 0 var(--c-border);
 }
+.theme-toggle {
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: var(--fs-xs);
+  line-height: 1.2;
+  white-space: nowrap;
+  gap: 6px;
+}
+.theme-toggle svg { width: 18px; height: 18px; flex: 0 0 auto; }
+.theme-toggle .theme-value { font-weight: 800; }
+.theme-toggle .theme-value-clay { display: none; }
 @media (max-width: 640px) {
-  .nav {
+  .header-actions {
     margin-left: 0;
     width: 100%;
     order: 3;
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .theme-toggle { align-self: flex-start; }
+  .nav {
+    width: 100%;
     flex-wrap: nowrap;
     overflow-x: auto;
     gap: 8px;
@@ -230,7 +266,7 @@ main.narrow {
   margin-inline: auto;
 }
 .site-footer {
-  background: var(--c-surface);
+  background: var(--c-footer-bg, var(--c-surface));
   border-top: 3px solid var(--c-border);
   margin-top: var(--s-7);
   padding: var(--s-5) var(--page-pad);
@@ -264,8 +300,8 @@ button[type="submit"],
 #feature-save,
 .btn-save,
 .d-dl {
-  background: var(--c-ink);
-  color: #fff;
+  background: var(--c-btn-bg, var(--c-ink));
+  color: var(--c-btn-ink, #fff);
 }
 .btn-accent,
 #board-dl {
@@ -376,8 +412,8 @@ table.atbl {
 }
 table.tbl thead th,
 table.atbl thead th {
-  background: var(--c-ink);
-  color: #fff;
+  background: var(--c-table-head-bg, var(--c-ink));
+  color: var(--c-table-head-ink, #fff);
   padding: 10px 12px;
   font-weight: 700;
   font-size: var(--fs-xs);
@@ -567,6 +603,284 @@ dl { margin: var(--s-4) 0 0; }
 .cert-row:first-child { border-top: 2px solid var(--c-border); }
 .cert-row > span { overflow-wrap: anywhere; }
 
+/* ── Screen palette: enriched neobrutalist (default) + clay ────── */
+@media screen {
+  :root {
+    --c-bg: #FFF6E4;
+    --c-surface-2: #F0ECFF;
+    --c-award-bg: #E6F4FF;
+    --c-team-bg: #FFF0DF;
+    --c-hall-bg: #F1EBFF;
+    --c-search-bg: #E9FBF2;
+    --c-verify-ok-bg: #E9FBF2;
+    --c-verify-bad-bg: #FFE6EA;
+    --c-filters-bg: #F0ECFF;
+    --c-login-bg: #FFF2CC;
+    --c-admin-form-bg: #E9FBF2;
+    --c-footer-bg: #FFE6A8;
+    --c-btn-bg: #FFD53A;
+    --c-btn-ink: #111111;
+    --c-nav-active-bg: #FF5C7A;
+    --c-nav-active-ink: #111111;
+    --c-table-head-bg: #5B3FD6;
+    --c-table-head-ink: #FFFFFF;
+  }
+  html[data-theme="clay"] {
+    --c-award-bg: #FFF9E8;
+    --c-team-bg: #FFF0E4;
+    --c-hall-bg: #EAFBF3;
+    --c-search-bg: #FFF4E0;
+    --c-verify-ok-bg: #EAFBF3;
+    --c-verify-bad-bg: #FFE6EC;
+    --c-filters-bg: #FFF5DC;
+    --c-login-bg: #FFF0E4;
+    --c-admin-form-bg: #FFF9E8;
+    --c-footer-bg: #FFE8D6;
+    --c-btn-bg: #FFE08A;
+    --c-btn-ink: #17152B;
+    --c-nav-active-bg: #FFE08A;
+    --c-nav-active-ink: #17152B;
+    --c-table-head-bg: #B7C8FF;
+    --c-table-head-ink: #17152B;
+  }
+}
+
+/* ── Claymorphism theme: opt-in via data-theme="clay" on <html> ── */
+html[data-theme="clay"] {
+  color-scheme: light;
+  --c-bg: #E8ECFB;
+  --c-surface: #F8F9FF;
+  --c-surface-2: #E4E9FC;
+  --c-ink: #2D2A4A;
+  --c-ink-deep: #17152B;
+  --c-ink-muted: #4A4768;
+  --c-border: #2D2A4A;
+  --c-accent: #9DB5FF;
+  --c-accent-2: #FF9FB4;
+  --c-accent-3: #FFE08A;
+  --c-accent-4: #8FE4BE;
+  --c-on-accent: #1D1A38;
+  --c-ok: var(--c-accent-4);
+  --c-bad: var(--c-accent-2);
+  --c-ok-text: #0A6A45;
+  --c-bad-text: #A31D3B;
+  --c-ok-bg: #DDF8EC;
+  --c-bad-bg: #FFE6EC;
+  --c-warn-bg: #FFF3CF;
+  --c-focus: #3B2FB3;
+  --c-focus-on-ink: #FFE08A;
+  --c-overlay: rgba(23, 21, 43, 0.55);
+  --bw: 0px;
+  --bw-bold: 0px;
+  --radius-sm: 20px;
+  --radius-md: 32px;
+  --radius-lg: 48px;
+  --clay-radius-outer: 48px;
+  --clay-radius-card: 32px;
+  --clay-radius-btn: 20px;
+  --clay-out-sm: 4px 6px 12px rgba(72, 82, 150, 0.18);
+  --clay-out: 8px 12px 24px rgba(72, 82, 150, 0.22);
+  --clay-out-lg: 14px 20px 38px rgba(72, 82, 150, 0.26);
+  --clay-in-sm: inset 2px 3px 6px rgba(255, 255, 255, 0.88),
+                inset -2px -3px 6px rgba(118, 130, 200, 0.20);
+  --clay-in: inset 5px 6px 12px rgba(255, 255, 255, 0.88),
+             inset -4px -5px 10px rgba(118, 130, 200, 0.22);
+  --shadow-1: var(--clay-out-sm), var(--clay-in-sm);
+  --shadow-2: var(--clay-out), var(--clay-in);
+  --shadow-3: var(--clay-out-lg), var(--clay-in);
+  --shadow-hover: 16px 24px 44px rgba(72, 82, 150, 0.28), var(--clay-in);
+  --shadow-offset: 0px;
+  --shadow-offset-lg: 0px;
+  --shadow-offset-hover: 0px;
+  --clay-spring: 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+html[data-theme="clay"] body {
+  background-color: var(--c-bg);
+  background-image:
+    radial-gradient(1100px 600px at 8% -10%, #F4E8FF 0%, transparent 60%),
+    radial-gradient(900px 520px at 96% 0%, #FFE6D2 0%, transparent 55%),
+    radial-gradient(900px 600px at 10% 100%, #E0F8EC 0%, transparent 55%),
+    radial-gradient(800px 500px at 88% 92%, #FFF2C4 0%, transparent 60%);
+  background-repeat: no-repeat;
+}
+html[data-theme="clay"] .theme-value-neo { display: none; }
+html[data-theme="clay"] .theme-value-clay { display: inline; }
+html[data-theme="clay"] .skip-link {
+  border: 0; border-radius: var(--clay-radius-btn);
+  background: var(--c-accent-3); color: var(--c-ink-deep);
+  box-shadow: var(--shadow-2);
+}
+
+/* Header, navigation and theme toggle */
+html[data-theme="clay"] .site-header {
+  position: relative; overflow: hidden;
+  border: 0; border-radius: var(--clay-radius-outer);
+  background: var(--c-surface); box-shadow: var(--shadow-3);
+  max-width: var(--container);
+  width: calc(100% - 2 * var(--page-pad));
+  margin: var(--s-4) auto 0;
+}
+html[data-theme="clay"] .site-header::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 6px;
+  background: linear-gradient(90deg, #9DB5FF 0%, #FFD9C2 35%, #FFE08A 65%, #8FE4BE 100%);
+}
+html[data-theme="clay"] .header-inner { padding-top: 18px; }
+html[data-theme="clay"] .nav a {
+  border: 0; border-radius: var(--clay-radius-btn);
+  background: var(--c-surface); color: var(--c-ink);
+  box-shadow: var(--shadow-1);
+  transition: transform var(--clay-spring), box-shadow 180ms ease;
+}
+html[data-theme="clay"] .nav a:hover { transform: none; box-shadow: var(--shadow-2); }
+html[data-theme="clay"] .nav a:active { transform: scale(0.96); box-shadow: var(--clay-in-sm); }
+html[data-theme="clay"] .nav a.active,
+html[data-theme="clay"] .nav a[aria-current="page"] {
+  background: var(--c-nav-active-bg, var(--c-accent-3));
+  color: var(--c-nav-active-ink, var(--c-ink-deep));
+  box-shadow: var(--shadow-2);
+}
+html[data-theme="clay"] .nav a.active:hover,
+html[data-theme="clay"] .nav a[aria-current="page"]:hover { box-shadow: var(--shadow-hover); }
+html[data-theme="clay"] .theme-toggle {
+  border: 0; border-radius: var(--clay-radius-btn);
+  background: var(--c-surface); color: var(--c-ink);
+  box-shadow: var(--shadow-1);
+  transition: transform var(--clay-spring), box-shadow 180ms ease;
+}
+html[data-theme="clay"] .theme-toggle .theme-value {
+  background: var(--c-btn-bg, var(--c-accent-3)); color: var(--c-btn-ink, var(--c-ink-deep));
+  padding: 1px 8px; border-radius: var(--radius-pill);
+}
+html[data-theme="clay"] .theme-toggle:hover:not(:disabled) { transform: none; box-shadow: var(--shadow-2); }
+html[data-theme="clay"] .theme-toggle:active:not(:disabled) { transform: scale(0.96); box-shadow: var(--clay-in-sm); }
+html[data-theme="clay"] .site-footer {
+  border: 0; border-radius: var(--clay-radius-outer);
+  background: var(--c-footer-bg, var(--c-surface));
+  box-shadow: var(--shadow-3);
+  max-width: var(--container);
+  width: calc(100% - 2 * var(--page-pad));
+  margin: var(--s-7) auto var(--s-4);
+}
+
+/* Buttons */
+html[data-theme="clay"] .btn,
+html[data-theme="clay"] button {
+  border: 0; border-radius: var(--clay-radius-btn);
+  background: var(--c-surface); color: var(--c-ink);
+  box-shadow: var(--shadow-1);
+  transition: transform var(--clay-spring), box-shadow 180ms ease, background-color 180ms ease;
+}
+html[data-theme="clay"] .btn:hover:not(:disabled),
+html[data-theme="clay"] button:hover:not(:disabled) { transform: none; box-shadow: var(--shadow-hover); }
+html[data-theme="clay"] .btn:active:not(:disabled),
+html[data-theme="clay"] button:active:not(:disabled) { transform: scale(0.96); box-shadow: var(--clay-in-sm); }
+html[data-theme="clay"] button[type="submit"],
+html[data-theme="clay"] .btn-primary,
+html[data-theme="clay"] #submit-btn,
+html[data-theme="clay"] #feature-save,
+html[data-theme="clay"] #ship-submit-btn,
+html[data-theme="clay"] .btn-save {
+  border: 0; background: var(--c-btn-bg, var(--c-ink)); color: var(--c-btn-ink, #fff);
+  box-shadow: var(--shadow-2);
+}
+html[data-theme="clay"] .btn-accent { border: 0; background: var(--c-accent); color: var(--c-on-accent); box-shadow: var(--shadow-2); }
+html[data-theme="clay"] .btn-danger,
+html[data-theme="clay"] .del-btn { border: 0; background: var(--c-accent-2); color: var(--c-on-accent); box-shadow: var(--shadow-1); }
+html[data-theme="clay"] .btn:disabled,
+html[data-theme="clay"] button:disabled,
+html[data-theme="clay"] .btn[aria-disabled="true"] {
+  border: 0; background: var(--c-surface-2); color: var(--c-ink-muted);
+  box-shadow: none; opacity: 0.65; cursor: not-allowed;
+}
+
+/* Badges */
+html[data-theme="clay"] .badge {
+  border: 0; border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-1);
+}
+html[data-theme="clay"] .badge.ok { background: var(--c-ok); color: var(--c-ink-deep); }
+html[data-theme="clay"] .badge.bad { background: var(--c-bad); color: var(--c-ink-deep); }
+
+/* Cards + panels */
+html[data-theme="clay"] .card,
+html[data-theme="clay"] .panel {
+  border: 0; border-radius: var(--clay-radius-card);
+  box-shadow: var(--shadow-3);
+  transition: transform var(--clay-spring), box-shadow 180ms ease;
+}
+html[data-theme="clay"] .card:hover,
+html[data-theme="clay"] .panel:hover { box-shadow: var(--shadow-hover); }
+html[data-theme="clay"] .card:active,
+html[data-theme="clay"] .panel:active { transform: scale(0.97); box-shadow: var(--shadow-2); }
+html[data-theme="clay"] .features-card,
+html[data-theme="clay"] #list-form {
+  border: 0; border-radius: var(--clay-radius-card);
+  box-shadow: var(--shadow-2);
+}
+html[data-theme="clay"] #login-card { border-radius: var(--clay-radius-outer); }
+
+/* Alerts / empty states */
+html[data-theme="clay"] .reason {
+  border: 0; border-radius: var(--clay-radius-btn);
+  box-shadow: var(--shadow-1);
+}
+html[data-theme="clay"] .empty {
+  border: 0; border-radius: var(--clay-radius-outer);
+  background: var(--c-surface); box-shadow: var(--shadow-3);
+}
+
+/* Tables */
+html[data-theme="clay"] .tbl-wrap {
+  border: 0; border-radius: var(--clay-radius-outer);
+  background: var(--c-surface); box-shadow: var(--shadow-3);
+}
+html[data-theme="clay"] table.tbl td,
+html[data-theme="clay"] table.atbl td { border-top: 0; }
+
+/* Forms */
+html[data-theme="clay"] textarea,
+html[data-theme="clay"] select,
+html[data-theme="clay"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  border: 0; border-radius: var(--clay-radius-btn);
+  background: var(--c-surface-2); color: var(--c-ink);
+  box-shadow: var(--clay-in-sm);
+}
+html[data-theme="clay"] input[type="checkbox"],
+html[data-theme="clay"] input[type="radio"] {
+  border: 0; accent-color: var(--c-focus);
+}
+html[data-theme="clay"] #captcha-question,
+html[data-theme="clay"] #ship-captcha-question {
+  border: 0; border-radius: var(--clay-radius-btn);
+  background: var(--c-surface); box-shadow: var(--clay-in-sm);
+}
+
+/* Key/value rows + certificate rows */
+html[data-theme="clay"] .kv-list dt,
+html[data-theme="clay"] .kv-list dd {
+  border-top: 0;
+  box-shadow: inset 0 1px 0 rgba(45, 42, 74, 0.14);
+}
+html[data-theme="clay"] .cert-row,
+html[data-theme="clay"] .cert-row:first-child {
+  border-top: 0;
+  border-radius: var(--clay-radius-btn);
+  background: var(--c-surface-2);
+  box-shadow: var(--shadow-1);
+  padding: 12px 16px;
+}
+html[data-theme="clay"] .cert-row + .cert-row { margin-top: var(--s-2); }
+
+/* Squish press feedback is disabled when the user prefers reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="clay"] .btn:active,
+  html[data-theme="clay"] button:active,
+  html[data-theme="clay"] .nav a:active,
+  html[data-theme="clay"] .theme-toggle:active,
+  html[data-theme="clay"] .card:active,
+  html[data-theme="clay"] .panel:active { transform: none !important; }
+}
+
 /* ── Print + reduced motion ────────────────────────────────────── */
 @media print {
   :root {
@@ -586,6 +900,35 @@ dl { margin: var(--s-4) 0 0; }
   .card,
   .tbl-wrap,
   .panel { box-shadow: none !important; border-color: #000; }
+  /* Clay print stays light and border-based, same as neo. */
+  html[data-theme="clay"] {
+    --c-bg: #FFFFFF; --c-surface: #FFFFFF; --c-surface-2: #FFFFFF;
+    --c-ink: #333333; --c-ink-deep: #111111; --c-ink-muted: #5A5A5A;
+    --c-border: #333333;
+    --c-award-bg: #FFFFFF; --c-team-bg: #FFFFFF; --c-hall-bg: #FFFFFF;
+    --c-search-bg: #FFFFFF; --c-verify-ok-bg: #FFFFFF; --c-verify-bad-bg: #FFFFFF;
+    --c-filters-bg: #FFFFFF; --c-login-bg: #FFFFFF; --c-admin-form-bg: #FFFFFF;
+    --c-footer-bg: #FFFFFF; --c-btn-bg: #FFFFFF; --c-btn-ink: #111111;
+    --c-nav-active-bg: #FFD53A; --c-nav-active-ink: #111111;
+    --c-table-head-bg: #333333; --c-table-head-ink: #FFFFFF;
+    --shadow-1: none; --shadow-2: none; --shadow-3: none; --shadow-hover: none;
+    --c-ok-bg: #D9F7E6; --c-bad-bg: #FFE6EA; --c-warn-bg: #FFF4CC;
+    --c-ok-text: #007A3F; --c-bad-text: #B3162F;
+  }
+  html[data-theme="clay"] body { background: #FFFFFF; background-image: none; }
+  html[data-theme="clay"] .card,
+  html[data-theme="clay"] .panel,
+  html[data-theme="clay"] .tbl-wrap,
+  html[data-theme="clay"] .empty,
+  html[data-theme="clay"] .features-card,
+  html[data-theme="clay"] #list-form,
+  html[data-theme="clay"] .site-header,
+  html[data-theme="clay"] .site-footer {
+    border: 1px solid #000 !important; border-radius: 0 !important;
+    box-shadow: none !important; background: #FFFFFF !important;
+    max-width: none !important; width: auto !important; margin: 0 !important;
+  }
+  html[data-theme="clay"] .site-header::before { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -603,11 +946,18 @@ dl { margin: var(--s-4) 0 0; }
   <div class="header-inner">
     {% if branding.logo_url %}<img class="logo" src="{{ branding.logo_url }}" alt="">{% endif %}
     <h1 class="wordmark">{{ project.name }}</h1>
-    <nav class="nav" aria-label="{{ t('portal.nav_aria', default='Main navigation') }}">
-      <a href="/"{% if active_nav == 'home' %} class="active" aria-current="page"{% endif %}>{{ t("nav.home", default="Portal") }}</a>
-      <a href="/certificate-checker"{% if active_nav == 'verify' %} class="active" aria-current="page"{% endif %}>{{ t("nav.verify", default="Verify") }}</a>
-      <a href="/admin"{% if active_nav == 'admin' %} class="active" aria-current="page"{% endif %}>{{ t("nav.admin", default="Admin") }}</a>
-    </nav>
+    <div class="header-actions">
+      <button class="theme-toggle" id="theme-toggle" type="button" role="switch"
+              aria-checked="false" aria-label="{{ t('theme.soft_switch', default='Theme: Original / Soft') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 9 9c0-1.1-.9-2-2-2h-1.2a2.3 2.3 0 0 1-2.3-2.3V6.5A3.5 3.5 0 0 0 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="8" cy="15.5" r="1"/></svg>
+        <span class="theme-toggle-label">{{ t("theme.label", default="Theme") }}: <span class="theme-value theme-value-neo">{{ t("theme.neo", default="Original") }}</span><span class="theme-value theme-value-clay">{{ t("theme.clay", default="Soft") }}</span></span>
+      </button>
+      <nav class="nav" aria-label="{{ t('portal.nav_aria', default='Main navigation') }}">
+        <a href="/"{% if active_nav == 'home' %} class="active" aria-current="page"{% endif %}>{{ t("nav.home", default="Portal") }}</a>
+        <a href="/certificate-checker"{% if active_nav == 'verify' %} class="active" aria-current="page"{% endif %}>{{ t("nav.verify", default="Verify") }}</a>
+        <a href="/admin"{% if active_nav == 'admin' %} class="active" aria-current="page"{% endif %}>{{ t("nav.admin", default="Admin") }}</a>
+      </nav>
+    </div>
   </div>
 </header>
 <main id="main"{% block main_attrs %}{% endblock %}>
@@ -615,5 +965,28 @@ dl { margin: var(--s-4) 0 0; }
 </main>
 <footer class="site-footer">{{ project.name }} · {{ t("portal.title", default=project.name) }}</footer>
 {% block scripts %}{% endblock %}
+<script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+(function () {
+  var KEY = 'cert-theme';
+  var root = document.documentElement;
+  var toggle = document.getElementById('theme-toggle');
+  if (!toggle) return;
+  function isClay() { return root.getAttribute('data-theme') === 'clay'; }
+  function sync() { toggle.setAttribute('aria-checked', isClay() ? 'true' : 'false'); }
+  function setClay(on, persist) {
+    if (on) root.setAttribute('data-theme', 'clay');
+    else root.removeAttribute('data-theme');
+    if (persist) {
+      try { localStorage.setItem(KEY, on ? 'clay' : 'neo'); } catch (e) {}
+    }
+    sync();
+  }
+  sync();
+  toggle.addEventListener('click', function () { setClay(!isClay(), true); });
+  window.addEventListener('storage', function (e) {
+    if (e.key === KEY) setClay(e.newValue === 'clay', false);
+  });
+})();
+</script>
 </body>
 </html>
