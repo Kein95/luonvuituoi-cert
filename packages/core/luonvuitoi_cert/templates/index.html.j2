@@ -3,7 +3,7 @@
 {% block title %}{{ t("portal.title", default="Certificate Portal") }} — {{ project.name }}{% endblock %}
 
 {% block styles %}
-<style>
+<style nonce="{{ csp_nonce }}">
 .portal-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -26,6 +26,8 @@
 #result { background: var(--c-award-bg, var(--c-surface)); }
 #shipment-card { background: var(--c-team-bg, var(--c-surface)); }
 #ship-result { margin-top: var(--s-4); }
+.hero-title[data-tone="bad"], #ship-result-status[data-tone="bad"] { color: var(--bad); }
+.hero-title[data-tone="ink"], #ship-result-status[data-tone="ink"] { color: var(--ink); }
 #ship-result-status {
   font-weight: 700;
   color: var(--c-ink);
@@ -257,13 +259,13 @@
     certListEl.innerHTML = "";
     if (!data || data.error) {
       resultTitle.textContent = labels.notFound;
-      resultTitle.style.color = "var(--bad)";
+      resultTitle.dataset.tone = "bad";
       resultReason.hidden = !data || !data.error;
       resultReason.textContent = data && data.error ? data.error : "";
       return;
     }
     resultTitle.textContent = data.name || "—";
-    resultTitle.style.color = "var(--ink)";
+    resultTitle.dataset.tone = "ink";
     resultReason.hidden = true;
     for (const [key, value] of Object.entries(data.fields || {})) {
       if (!value) continue;
@@ -433,12 +435,12 @@
     resultEl.hidden = false;
     clearChildren(fieldsEl);
     if (!data || data.error) {
-      statusEl.style.color = "var(--bad)";
+      statusEl.dataset.tone = "bad";
       statusEl.textContent = (data && data.error) ? data.error : labels.notFound;
       updatedEl.textContent = "";
       return;
     }
-    statusEl.style.color = "var(--ink)";
+    statusEl.dataset.tone = "ink";
     statusEl.textContent = labels.statusLabel + ": " + (data.status || "—");
     for (const [key, value] of Object.entries(data.fields || {})) {
       if (!value) continue;

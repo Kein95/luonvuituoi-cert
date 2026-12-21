@@ -3,7 +3,7 @@
 {% block title %}{{ t("admin.title", default="Admin Panel") }} — {{ project.name }}{% endblock %}
 
 {% block styles %}
-<style>
+<style nonce="{{ csp_nonce }}">
 #login-card {
   background: var(--c-login-bg, var(--c-surface));
   max-width: 440px;

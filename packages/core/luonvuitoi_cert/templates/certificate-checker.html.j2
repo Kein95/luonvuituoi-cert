@@ -5,12 +5,14 @@
 {% block main_attrs %} class="narrow"{% endblock %}
 
 {% block styles %}
-<style>
+<style nonce="{{ csp_nonce }}">
 .card.verify-card { background: var(--c-award-bg, var(--c-surface)); }
 #result { margin-top: var(--s-5); }
 #result[data-state="ok"] { background: var(--c-verify-ok-bg, var(--c-surface)); }
 #result[data-state="bad"] { background: var(--c-verify-bad-bg, var(--c-surface)); }
 #result-title { margin-bottom: var(--s-2); }
+#result-title[data-tone="ok"] { color: var(--ok); }
+#result-title[data-tone="bad"] { color: var(--bad); }
 #result-reason { margin-top: var(--s-3); }
 #upload-label { cursor: pointer; }
 #upload-hint { flex-basis: 100%; margin-top: var(--s-2); }
@@ -117,7 +119,7 @@
     const valid = !!response.valid;
     result.dataset.state = valid ? "ok" : "bad";
     resultTitle.textContent = valid ? labels.valid : labels.tampered;
-    resultTitle.style.color = valid ? "var(--ok)" : "var(--bad)";
+    resultTitle.dataset.tone = valid ? "ok" : "bad";
     resultReason.hidden = !response.reason;
     resultReason.textContent = response.reason || "";
     resultFields.innerHTML = "";

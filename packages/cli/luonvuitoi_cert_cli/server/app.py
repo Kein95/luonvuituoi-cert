@@ -14,9 +14,11 @@ import os
 import secrets
 from collections.abc import Mapping
 from dataclasses import asdict, is_dataclass
+from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlparse
 
-from flask import Flask, Response, g, jsonify, make_response, request
+from flask import Flask, Response, abort, g, jsonify, make_response, request
 from luonvuitoi_cert import api as handlers
 from luonvuitoi_cert.api.admin_list import AdminListError
 from luonvuitoi_cert.api.admin_update import AdminUpdateError
@@ -58,6 +60,11 @@ from luonvuitoi_cert.ui import (
 _LOGGER = logging.getLogger(__name__)
 
 MAX_BODY_BYTES = 32 * 1024
+# App-wide Werkzeug request cap. JSON routes still enforce the tighter
+# ``MAX_BODY_BYTES`` in ``_json_body``; the carrier-import route raises its own
+# per-request limit above legitimate multi-MB xlsx exports.
+MAX_CONTENT_LENGTH = 2 * 1024 * 1024
+SESSION_LIFETIME = timedelta(hours=8)
 CAPTCHA_RATE_LIMIT = 30
 CAPTCHA_RATE_WINDOW_SECONDS = 60
 # /api/verify is public (third parties scan QR), and each call burns CPU on
@@ -97,6 +104,32 @@ def _client_id() -> str:
         if fwd:
             return fwd.split(",")[0].strip() or (request.remote_addr or "anon")
     return request.remote_addr or "anon"
+
+
+def _trusted_hosts(env: Mapping[str, str] | None = None, mode: str | None = None) -> list[str]:
+    """Hosts accepted by Flask/Werkzeug for the ``Host`` header.
+
+    ``TRUSTED_HOSTS`` (comma-separated) wins when set. Otherwise local dev
+    defaults to localhost/127.0.0.1; production also trusts the deployed domain
+    from ``PUBLIC_BASE_URL`` and Vercel's own URL variables. Keeping localhost
+    lets container health probes and local production-mode checks keep working
+    without having to special-case the probe.
+    """
+    source = os.environ if env is None else env
+    raw = str(source.get("TRUSTED_HOSTS", "")).strip()
+    if raw:
+        return [host.strip().lower() for host in raw.split(",") if host.strip()]
+    hosts = ["localhost", "127.0.0.1"]
+    if (mode or _boot_mode(source)) == "production":
+        for var in ("PUBLIC_BASE_URL", "VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL"):
+            value = str(source.get(var, "")).strip()
+            if not value:
+                continue
+            parsed = urlparse(value if "://" in value else f"https://{value}")
+            host = (parsed.hostname or "").lower()
+            if host and host not in hosts:
+                hosts.append(host)
+    return hosts
 
 
 def _resolve_email_provider():  # type: ignore[no-untyped-def]
@@ -145,7 +178,8 @@ def _public_base_url() -> str:
 
 def _json_body() -> dict:
     raw = request.get_data(cache=False) or b""
-    handlers.validate_request_size(raw, max_bytes=MAX_BODY_BYTES)
+    if len(raw) > MAX_BODY_BYTES:
+        abort(413)
     if not raw:
         return {}
     try:
@@ -259,11 +293,15 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
     mailer = _resolve_email_provider()
 
     app = Flask(__name__, static_folder=None)
-    # Werkzeug enforces this cap *before* parsing: a huge POST is rejected at
-    # the socket without the handler ever seeing it. JSON routes keep this tight
-    # 32 KB bound; the carrier-import route raises its own per-request limit
-    # (request.max_content_length) so multi-MB uploads aren't 413'd here first.
-    app.config["MAX_CONTENT_LENGTH"] = MAX_BODY_BYTES
+    mode = _boot_mode()
+    app.config.update(
+        MAX_CONTENT_LENGTH=MAX_CONTENT_LENGTH,
+        SESSION_COOKIE_SECURE=(mode == "production"),
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_HTTPONLY=True,
+        PERMANENT_SESSION_LIFETIME=SESSION_LIFETIME,
+        TRUSTED_HOSTS=_trusted_hosts(mode=mode),
+    )
 
     @app.before_request
     def _assign_csp_nonce() -> None:  # type: ignore[no-untyped-def]
@@ -326,6 +364,23 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
     @app.errorhandler(DraftError)
     def _draft_err(e):  # type: ignore[no-untyped-def]
         return jsonify({"error": str(e)}), 400
+
+    @app.errorhandler(500)
+    def _internal_error(e):  # type: ignore[no-untyped-def]
+        # Generic error surface: never echo exception messages or tracebacks.
+        # Server-side logging keeps the original cause available to operators.
+        original = getattr(e, "original_exception", None)
+        _LOGGER.error("Unhandled server error on %s %s", request.method, request.path, exc_info=original or e)
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "internal server error"}), 500
+        return Response(
+            '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            "<title>Internal Server Error</title></head><body>"
+            "<h1>Internal Server Error</h1><p>An unexpected error occurred.</p>"
+            "</body></html>",
+            status=500,
+            mimetype="text/html",
+        )
 
     # ── Pages ─────────────────────────────────────────────────────────
     @app.get("/health")
@@ -601,9 +656,9 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
             window_seconds=SHIPMENT_IMPORT_RATE_WINDOW_SECONDS,
         )
         # Raise the body cap for THIS route only. The app-wide MAX_CONTENT_LENGTH
-        # (32 KB) is right for JSON routes but would 413 a multi-MB carrier xlsx
-        # before this handler runs; Werkzeug honours the per-request override set
-        # before the body is parsed (request.form / request.files below).
+        # (2 MB) is right for HTML/JSON requests but would 413 a multi-MB carrier
+        # xlsx before this handler runs; Werkzeug honours the per-request override
+        # set before the body is parsed (request.form / request.files below).
         max_bytes = int(os.getenv("SHIPMENT_IMPORT_MAX_BYTES", str(SHIPMENT_IMPORT_MAX_BYTES_DEFAULT)))
         request.max_content_length = max_bytes
         if request.content_length is not None and request.content_length > max_bytes:
@@ -824,26 +879,25 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
 
     @app.after_request
     def _security_headers(response: Response) -> Response:  # type: ignore[no-untyped-def]
-        if response.mimetype == "text/html":
-            # Nonce-based CSP on EVERY rendered page: the student portal,
-            # certificate-checker, and admin all carry the per-request nonce on
-            # their inline scripts, so a reflected/DOM-XSS injection point can't
-            # execute without it. Applied to all three (was admin-only) since
-            # the public PII surfaces reflect user input too. style-src keeps
-            # 'unsafe-inline' for the inline style attributes; img-src allows an
-            # external branding logo.
-            response.headers["Content-Security-Policy"] = (
-                "default-src 'self'; "
-                f"script-src 'self' 'nonce-{g.csp_nonce}'; "
-                "style-src 'self' 'unsafe-inline'; "
-                "img-src 'self' data: https:; "
-                "frame-ancestors 'none'"
-            )
+        # One helper applies the full header set to every response (HTML,
+        # JSON, files, errors). Inline scripts/styles on every page carry the
+        # per-request nonce; there is no 'unsafe-inline' anywhere. img-src
+        # keeps data: for canvas/blob downloads (PNG/QR generation).
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            f"script-src 'self' 'nonce-{g.csp_nonce}'; "
+            f"style-src 'self' 'nonce-{g.csp_nonce}'; "
+            "img-src 'self' data:; "
+            "frame-ancestors 'none'; "
+            "base-uri 'none'; "
+            "form-action 'self'; "
+            "object-src 'none'"
+        )
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-        # P2 polish: frame-ancestors 'none' equivalent for every non-admin
-        # response; admin.html.j2 already carries it via CSP.
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         # Opt-in HSTS: deploys behind HTTPS (FORCE_HSTS=1) get the header;
         # HTTP dev doesn't, so browsers don't cache a bad cert pin.
         if os.getenv("FORCE_HSTS", "").strip().lower() in {"1", "true", "yes"}:
