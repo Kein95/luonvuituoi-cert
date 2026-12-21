@@ -1,0 +1,120 @@
+"""Boot fail-fast guard tests for ``build_app`` (``CERT_ENV``)."""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+import pytest
+from luonvuitoi_cert_cli.server import build_app
+
+_STRONG_SECRET = "test-secret-padded-to-at-least-32-bytes"
+_BOOT_ENV_VARS = (
+    "CERT_ENV",
+    "VERCEL_ENV",
+    "JWT_SECRET",
+    "ADMIN_DEFAULT_PASSWORD",
+    "CERT_DEBUG",
+    "FLASK_DEBUG",
+    "DEBUG",
+)
+
+
+@pytest.fixture(autouse=True)
+def _isolate_boot_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in _BOOT_ENV_VARS:
+        monkeypatch.delenv(name, raising=False)
+
+
+def _boot(project: Path) -> object:
+    return build_app(project / "cert.config.json", project)
+
+
+def test_production_refuses_all_insecure_defaults_listing_each(
+    minimal_project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CERT_ENV", "production")
+    monkeypatch.setenv("JWT_SECRET", "change-me-to-a-long-random-string-32-chars-min")
+    monkeypatch.setenv("ADMIN_DEFAULT_PASSWORD", "change-me")
+    monkeypatch.setenv("FLASK_DEBUG", "1")
+
+    with pytest.raises(RuntimeError) as excinfo:
+        _boot(minimal_project)
+    message = str(excinfo.value)
+    assert "Refusing to boot in production mode" in message
+    assert "JWT_SECRET" in message
+    assert "ADMIN_DEFAULT_PASSWORD" in message
+    assert "FLASK_DEBUG" in message
+
+
+@pytest.mark.parametrize("alias", ["production", "prod", "enforce"])
+def test_production_aliases_all_fail_fast(
+    minimal_project: Path, monkeypatch: pytest.MonkeyPatch, alias: str
+) -> None:
+    monkeypatch.setenv("CERT_ENV", alias)
+    monkeypatch.setenv("JWT_SECRET", "change-me")
+    with pytest.raises(RuntimeError, match="Refusing to boot in production mode"):
+        _boot(minimal_project)
+
+
+def test_production_lists_missing_and_short_jwt_secret(
+    minimal_project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CERT_ENV", "production")
+    with pytest.raises(RuntimeError) as missing:
+        _boot(minimal_project)
+    assert "JWT_SECRET is not set" in str(missing.value)
+
+    monkeypatch.setenv("JWT_SECRET", "short-secret")
+    with pytest.raises(RuntimeError) as short:
+        _boot(minimal_project)
+    assert "JWT_SECRET is too short" in str(short.value)
+
+
+def test_production_rejects_debug_true_alone(minimal_project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CERT_ENV", "production")
+    monkeypatch.setenv("JWT_SECRET", _STRONG_SECRET)
+    monkeypatch.setenv("DEBUG", "true")
+    with pytest.raises(RuntimeError, match="debug mode is enabled via DEBUG"):
+        _boot(minimal_project)
+
+
+def test_production_boots_with_safe_settings(minimal_project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CERT_ENV", "production")
+    monkeypatch.setenv("JWT_SECRET", _STRONG_SECRET)
+    monkeypatch.setenv("ADMIN_DEFAULT_PASSWORD", "a-real-admin-password")
+    flask_app = _boot(minimal_project)
+    client = flask_app.test_client()  # type: ignore[attr-defined]
+    assert client.get("/health").status_code == 200
+
+
+def test_vercel_production_implies_production_mode(
+    minimal_project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.setenv("JWT_SECRET", "change-me")
+    with pytest.raises(RuntimeError, match="Refusing to boot in production mode"):
+        _boot(minimal_project)
+
+
+def test_development_logs_warnings_instead_of_raising(
+    minimal_project: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setenv("CERT_ENV", "development")
+    monkeypatch.setenv("JWT_SECRET", "change-me")
+    monkeypatch.setenv("ADMIN_DEFAULT_PASSWORD", "change-me")
+    monkeypatch.setenv("CERT_DEBUG", "yes")
+    caplog.set_level(logging.WARNING, logger="luonvuitoi_cert_cli.server.app")
+
+    flask_app = _boot(minimal_project)
+    assert flask_app is not None  # type: ignore[truthy-function]
+    messages = "\n".join(record.getMessage() for record in caplog.records)
+    assert "JWT_SECRET" in messages
+    assert "ADMIN_DEFAULT_PASSWORD" in messages
+    assert "CERT_DEBUG" in messages
+
+
+def test_unknown_cert_env_fails_closed(minimal_project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CERT_ENV", "staging")
+    with pytest.raises(RuntimeError, match="Invalid CERT_ENV"):
+        _boot(minimal_project)
