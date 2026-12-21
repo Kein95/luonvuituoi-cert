@@ -54,6 +54,26 @@ def _burn_equivalent_kv_write(kv: KVBackend, email: str) -> None:
 class LoginError(Exception):
     """Raised for every form of failed authentication. Message is caller-safe."""
 
+    public_message = "invalid credentials"
+
+
+class MissingCredentialsError(LoginError):
+    """Password-mode login was submitted without an email or password."""
+
+    public_message = "email and password are required"
+
+    def __init__(self) -> None:
+        super().__init__(self.public_message)
+
+
+class MissingEmailError(LoginError):
+    """OTP or magic-link login was submitted without an email."""
+
+    public_message = "email is required"
+
+    def __init__(self, message: str = "email is required") -> None:
+        super().__init__(message)
+
 
 @dataclass(slots=True)
 class LoginResponse:
@@ -131,7 +151,7 @@ def perform_login(
         password = str(params.get("password", ""))
         if not email or not password:
             _log_failure(activity, email=email, reason="missing-credentials", ip=ip)
-            raise LoginError("email and password are required")
+            raise MissingCredentialsError()
         user = verify_admin_password(db_path, email=email, password=password)
         if user is None:
             _LOGGER.info("admin login failed (password) for %s", email)
@@ -142,7 +162,7 @@ def perform_login(
     if mode == "otp_email":
         if not email:
             _log_failure(activity, email=email, reason="missing-email", ip=ip)
-            raise LoginError("email is required")
+            raise MissingEmailError()
         code = params.get("code")
         if code is None:
             # Step 1: always return a uniform response so user-existence is not
@@ -171,7 +191,7 @@ def perform_login(
         if token is None:
             if not email:
                 _log_failure(activity, email=email, reason="missing-email", ip=ip)
-                raise LoginError("email is required to request a magic link")
+                raise MissingEmailError("email is required to request a magic link")
             if magic_link_builder is None:
                 raise LoginError("magic_link_builder is required when issuing a magic link")
             user = get_admin_user(db_path, email=email)

@@ -6,8 +6,10 @@ import re
 from html.parser import HTMLParser
 from pathlib import Path
 
+import luonvuitoi_cert_cli.server.app as server_app
 import pytest
 from flask import session
+from luonvuitoi_cert.auth import LoginError, TokenError
 from luonvuitoi_cert_cli.main import app as cli_app
 from luonvuitoi_cert_cli.server import build_app
 from typer.testing import CliRunner
@@ -213,3 +215,101 @@ def test_500_handler_never_leaks_traceback(portal_project: Path, monkeypatch: py
     assert api_resp.status_code == 500
     assert api_resp.get_json() == {"error": "internal server error"}
     _assert_security_headers(api_resp)
+
+
+def _patch_token_error(monkeypatch: pytest.MonkeyPatch, sentinel: str) -> None:
+    def _raise(*_args: object, **_kwargs: object) -> object:
+        raise TokenError(sentinel)
+
+    monkeypatch.setattr(server_app, "verify_admin_token", _raise)
+
+
+def test_login_missing_credentials_keeps_public_message(portal_project: Path) -> None:
+    app = _build(portal_project)
+    response = app.test_client().post("/api/admin/login", json={"email": "admin@example.test"})
+    assert response.status_code == 401
+    assert response.get_json() == {"error": "email and password are required"}
+
+
+def test_login_route_error_response_never_leaks_exception_text(
+    portal_project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sentinel = "LEAK-SENTINEL LoginError Traceback"
+
+    def _raise(*_args: object, **_kwargs: object) -> object:
+        raise LoginError(sentinel)
+
+    monkeypatch.setattr(server_app, "perform_login", _raise)
+    app = _build(portal_project)
+    response = app.test_client().post(
+        "/api/admin/login",
+        json={"email": "admin@example.test", "password": "pw"},
+    )
+    assert response.status_code == 401
+    assert response.get_json() == {"error": "invalid credentials"}
+    body = response.get_data(as_text=True)
+    assert sentinel not in body
+    assert "LoginError" not in body
+    assert "Traceback" not in body
+
+
+def test_logout_token_error_response_never_leaks_exception_text(
+    portal_project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sentinel = "LEAK-SENTINEL TokenError Traceback"
+    _patch_token_error(monkeypatch, sentinel)
+    app = _build(portal_project)
+    response = app.test_client().post("/api/admin/logout", json={"token": "bogus"})
+    assert response.status_code == 200
+    assert response.get_json() == {"revoked": False, "error": "admin session expired"}
+    body = response.get_data(as_text=True)
+    assert sentinel not in body
+    assert "TokenError" not in body
+    assert "Traceback" not in body
+
+
+def test_shipment_import_token_error_response_never_leaks_exception_text(
+    portal_project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sentinel = "LEAK-SENTINEL TokenError Traceback"
+    _patch_token_error(monkeypatch, sentinel)
+    app = _build(portal_project)
+    response = app.test_client().post(
+        "/api/admin/shipments/import",
+        data={"token": "bogus", "round_id": "main"},
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 401
+    assert response.get_json() == {"error": "invalid or expired admin token"}
+    body = response.get_data(as_text=True)
+    assert sentinel not in body
+    assert "TokenError" not in body
+    assert "Traceback" not in body
+
+
+@pytest.mark.parametrize(
+    ("path", "payload"),
+    [
+        ("/api/admin/features", {"token": "bogus"}),
+        (
+            "/api/admin/features/update",
+            {"token": "bogus", "lookup_enabled": True, "download_enabled": True},
+        ),
+    ],
+)
+def test_admin_features_token_error_responses_never_leak_exception_text(
+    portal_project: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    payload: dict[str, object],
+) -> None:
+    sentinel = "LEAK-SENTINEL TokenError Traceback"
+    _patch_token_error(monkeypatch, sentinel)
+    app = _build(portal_project)
+    response = app.test_client().post(path, json=payload)
+    assert response.status_code == 401
+    assert response.get_json() == {"error": "invalid or expired admin token"}
+    body = response.get_data(as_text=True)
+    assert sentinel not in body
+    assert "TokenError" not in body
+    assert "Traceback" not in body

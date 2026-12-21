@@ -252,6 +252,42 @@ def test_upload_commit_writes_db(tmp_path: Path) -> None:
     assert count == 1
 
 
+@pytest.mark.parametrize(
+    ("filename", "content"),
+    [
+        ("../../carrier.xlsx", _carrier_xlsx_bytes()),
+        ("/etc/carrier.xlsm", _carrier_xlsx_bytes()),
+        ("..\\..\\carrier.csv", "Mã vận đơn,SĐT,Trạng thái\nVN001,0901000001,GIAO THÀNH CÔNG\n".encode()),
+    ],
+)
+def test_upload_traversal_filename_stays_in_temp_dir(tmp_path: Path, filename: str, content: bytes) -> None:
+    from luonvuitoi_cert_cli.server import build_app
+    from werkzeug.test import Client
+
+    root = _make_import_project(tmp_path)
+    decoy = tmp_path / "decoy-outside.csv"
+    decoy_text = "Mã vận đơn,SĐT,Trạng thái\nVN_DECOY,0901000001,GIAO THÀNH CÔNG\n"
+    decoy.write_text(decoy_text, encoding="utf-8")
+    app = build_app(root / "cert.config.json", root)
+    client = Client(app)
+
+    resp = client.post(
+        "/api/admin/shipments/import",
+        data={
+            "token": _admin_jwt(),
+            "round_id": "main",
+            "carrier": "viettel",
+            "file": (io.BytesIO(content), filename),
+        },
+        content_type="multipart/form-data",
+    )
+    assert resp.status_code == 200, resp.get_data(as_text=True)
+    assert resp.json["parsed"] == 1
+    # The uploaded bytes are parsed from a temp file, never from the path in
+    # the client-supplied filename.
+    assert decoy.read_text(encoding="utf-8") == decoy_text
+
+
 def test_upload_rejects_oversize_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from luonvuitoi_cert_cli.server import build_app
     from werkzeug.test import Client
