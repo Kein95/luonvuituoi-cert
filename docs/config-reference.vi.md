@@ -97,7 +97,7 @@ Engine vẽ đúng giá trị thô của cột, không in nhãn cố định, n�
 ## `student_search`
 
 - `mode`: `name_dob_captcha` (mặc định) / `name_sbd_captcha` / `sbd_phone`.
-- `admin_mode`: `sbd_auth` (mặc định) / `sbd_phone`, dùng cho form tra cứu trong trang admin.
+- `admin_mode`: `sbd_auth` (mặc định) / `sbd_phone`. Dành riêng cho tra cứu phía admin; trang admin có sẵn hiện dùng SBD + phiên admin (`sbd_auth`).
 
 ## `admin`
 

@@ -4,7 +4,7 @@ Hãy tự host khi bạn muốn dùng SQLite lưu trữ bền vững thay vì ph
 
 ## Image có sẵn
 
-Root repo cung cấp sẵn `Dockerfile`, cài core engine cùng gunicorn và serve Flask dev server trên port 8000. Phù hợp cho production quy mô nhỏ: một worker xử lý khoảng 30 req/s trên phần cứng giá rẻ.
+Root repo cung cấp sẵn `Dockerfile`, cài core engine cùng gunicorn và serve ứng dụng Flask trên port 8000. Phù hợp cho production quy mô nhỏ: một gunicorn worker mặc định xử lý khoảng 30 req/s trên phần cứng giá rẻ.
 
 ```bash
 docker build -t my-portal:latest .
@@ -14,8 +14,9 @@ docker build -t my-portal:latest .
 
 ```bash
 docker run --rm -p 8000:8000 \
+  -e CERT_ENV=production \
   -e JWT_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')" \
-  -e ADMIN_DEFAULT_PASSWORD="change-me" \
+  -e ADMIN_DEFAULT_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(24))')" \
   -e PUBLIC_BASE_URL="https://mycerts.example" \
   -e ALLOWED_ORIGINS="https://mycerts.example" \
   -e TRUST_PROXY_HEADERS=1 \
@@ -29,12 +30,14 @@ docker run --rm -p 8000:8000 \
 
 | Tên | Tại sao |
 |-----|---------|
-| `JWT_SECRET` | Bắt buộc. Không có fallback. |
+| `CERT_ENV` | Đặt `production` cho bản deploy. Boot guard sẽ từ chối khởi động nếu `JWT_SECRET` còn placeholder/quá ngắn, `ADMIN_DEFAULT_PASSWORD` còn placeholder, hoặc biến debug đang bật; thông báo liệt kê từng cấu hình vi phạm. |
+| `JWT_SECRET` | Bắt buộc. Tối thiểu 32 byte; không có fallback. |
+| `ADMIN_DEFAULT_PASSWORD` | Không được để placeholder `change-me` ở production. |
 | `PUBLIC_BASE_URL` | Ghim magic-link + URL QR. |
 | `ALLOWED_ORIGINS` | CORS whitelist; thu hẹp từ `*` khi biết origin front-end. |
 | `TRUST_PROXY_HEADERS=1` | Chỉ bật khi có reverse proxy Nginx/Caddy như mô tả bên dưới. Nếu không có proxy ghi đè `X-Forwarded-For`, hãy để `0`; nếu không, client có thể giả mạo IP và vượt qua rate limit. |
 | `FORCE_HSTS=1` | Bật khi reverse proxy đã terminate TLS. |
-| `WEB_CONCURRENCY` | Mặc định `2`. Với `KV_BACKEND=local` và nhiều hơn 1 worker, startup sẽ log cảnh báo, vì local file KV không an toàn khi chạy đa tiến trình. Hãy chuyển sang `upstash` khi cần scale. |
+| `WEB_CONCURRENCY` | Mặc định `1` (xem `Dockerfile`). Với `KV_BACKEND=local`, startup sẽ raise khi `WEB_CONCURRENCY > 1` vì local file KV không an toàn khi chạy đa tiến trình; hãy chuyển sang `upstash` hoặc `vercel-kv` trước khi tăng worker. |
 | `GSHEET_WEBHOOK_URL` | Tùy chọn. Phải `https://…`. |
 
 ### Volume mount
@@ -73,10 +76,10 @@ Dừng container (hoặc dùng lệnh `.backup` SQLite trên DB đang live), tar
 
 ## Scale
 
-Flask dev server là single-process; gunicorn spawn nhiều worker nhưng chúng không share memory. Ổn vì:
+Container mặc định chạy một gunicorn worker; thêm worker sẽ không share memory. Giữ `WEB_CONCURRENCY=1` với `KV_BACKEND=local`. Nếu cần scale, chuyển sang KV backend dùng chung (`upstash` hoặc `vercel-kv`) và điều chỉnh `ALLOWED_ORIGINS` cho phù hợp:
 
-- Rate limiter + CAPTCHA sống trong KV backend cấu hình (Upstash REST, Vercel KV REST, hoặc `LocalFileKV` mount share). Dùng Upstash nếu muốn multi-host.
-- SQLite tuần tự hóa các lần ghi theo từng file database, đủ nhanh cho các thao tác chỉnh sửa của admin trong dưới một giây.
+- Rate limit + token CAPTCHA/OTP/magic-link dùng một lần sống trong KV backend cấu hình; `local` chỉ an toàn cho một tiến trình.
+- SQLite tuần tự hóa các lần ghi theo từng file database, đủ nhanh cho thao tác admin trong một worker; không trỏ nhiều container vào cùng một file SQLite trên network filesystem.
 - FontRegistry là per-process, nên worker thêm chỉ re-register fonts ở request đầu.
 
 Nếu vượt quá khả năng của SQLite (khoảng vài trăm lượt ghi mỗi giây), hãy chuyển data layer sang Postgres; pattern repository trong `luonvuitoi_cert.storage` là điểm thay đổi nhỏ gọn để gắn backend mới.

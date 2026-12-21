@@ -16,17 +16,17 @@ URL: `https://<your-portal>/`
 
 ### Look up your certificate
 
-1. Pick a search mode from the dropdown. Available modes depend on the deploy's `features.student_search_modes` config; typical choices:
-   - **Name + date of birth**: default for most deploys
-   - **Name + registration number (SBD)**: when the organizer only issued an SBD, not a birth date
-   - **SBD + phone**: when privacy rules require self-proven contact
-2. Fill the form. Name matching is accent-tolerant (`Nguyễn` matches `nguyen`). DOB accepts `DD/MM/YYYY` or `YYYY-MM-DD`.
-3. Solve the math CAPTCHA shown below the form. Click **Refresh** if the numbers are unreadable.
+1. The form is fixed by the deploy's `student_search.mode` config setting (there is no mode dropdown):
+   - **`name_dob_captcha`** (default): registration number (SBD) + full name + date of birth, then solve the math CAPTCHA.
+   - **`name_sbd_captcha`**: registration number (SBD) + full name, then solve the math CAPTCHA.
+   - **`sbd_phone`**: registration number (SBD) + last four digits of the phone number on file; no CAPTCHA, still rate-limited.
+2. Fill the fields shown. Name matching is accent-tolerant (`Nguyễn` matches `nguyen`). When a date of birth field appears, follow the placeholder format (`DD-MM-YYYY` by default).
+3. If a math CAPTCHA is shown, solve it. Click **Refresh** if the numbers are unreadable.
 4. Press **Search**. If a match is found, the page reveals a **Download certificate** button.
 
 ### Download
 
-Click **Download certificate**. The browser saves a PDF named `<your-name>-<round>.pdf`. If QR verification is enabled on this portal, the PDF embeds a signed QR linking to the Certificate-Checker page, so anyone scanning it lands on the verify result directly.
+Click **Download certificate**. The browser saves a PDF named `<project-slug>-<round>-<subject>-<sbd>.pdf`. Vietnamese diacritics in a download name are sent with an RFC 5987 UTF-8 `filename*` plus an ASCII fallback, so modern browsers preserve them. If QR verification is enabled on this portal, the PDF embeds a signed QR linking to the Certificate-Checker page, so anyone scanning it lands on the verify result directly.
 
 ### Troubleshooting
 
@@ -43,7 +43,7 @@ URL: `https://<your-portal>/admin`
 
 Access requires an admin account. Three login modes exist; the deploy's `admin.auth_mode` decides which one you see:
 
-- **password**: email + password you were assigned. Default super-admin password is set via `ADMIN_DEFAULT_PASSWORD` at first boot; change it immediately.
+- **password**: email + password of an admin account stored in the portal database (`admin_users`). Never deploy the shipped `ADMIN_DEFAULT_PASSWORD=change-me` placeholder; production mode refuses to boot while it is set.
 - **otp**: enter email, receive a 6-digit code, paste it back. Code expires in 5 minutes.
 - **magic_link**: enter email, receive a one-click link. Link expires in 15 minutes and is single-use.
 
@@ -51,26 +51,21 @@ Sessions persist in `sessionStorage` and expire after the JWT TTL (default 8 hou
 
 ### Student lookup (admin mode)
 
-Search by **SBD** (registration number) only; admin search bypasses the student-facing accent-tolerant name match. Results show every field in the record, including fields excluded from the student portal by `features.student_fields`.
+Search by **SBD** (registration number) only; admin search bypasses the student-facing accent-tolerant name match. Results show the mapped student fields from the SQLite row, plus the available certificates. Every admin search is recorded in the activity log.
 
 ### Record updates
 
-If your role is `super-admin` or `admin` (not `viewer`), the result card exposes **Edit** on editable fields defined in `admin.editable_fields`. Updates are persisted to the KV store as overrides, so the original ingest data stays untouched.
-
-Every write is logged to the activity log (SQLite local + optional Google Sheets webhook forwarding). You cannot delete log entries from the UI.
+The bundled admin page is read-only for student records: it exposes sign-in, SBD lookup, and (for `super-admin`) the public lookup/download feature toggles. Update student records by re-running `lvt-cert ingest` (idempotent upsert by SBD) rather than editing rows in the browser.
 
 ### Shipment tracking
 
-If `features.shipment.enabled` is true, the admin panel shows a shipment form:
+If `features.shipment.enabled` is true, operators manage shipments through the `lvt-cert shipment` / `lvt-cert import-shipments` CLI commands or the authenticated `/api/admin/shipments/*` endpoints (bulk carrier import, draft add/list/cancel/export). The bundled admin page does not include a shipment form.
 
-1. Enter SBD, status (from the configured list, e.g. `packed` / `in_transit` / `delivered`), and any extra fields the config maps (`tracking_number`, `carrier`, `notes`, …).
-2. Submit. The record upserts, so the same SBD + round updates the existing row.
-
-Recipients then look up shipment status on the student portal (if `features.shipment.public_fields` exposes the relevant columns) via the same CAPTCHA-protected lookup.
+Recipients then look up shipment status on the student portal via the CAPTCHA-protected shipment card, confirming identity with their full name or the last four phone digits. Only `features.shipment.public_fields` (plus status and update time) are returned.
 
 ### Sign out
 
-Click **Sign out** in the header. The JWT is cleared from `sessionStorage` and a server-side token revocation is recorded. Even if someone copies the token, subsequent requests fail.
+Click **Sign out** in the header. The JWT is cleared from `sessionStorage` and a server-side revocation is recorded in the KV denylist (`POST /api/admin/logout`). Even if someone copies the token, subsequent requests fail.
 
 ## Certificate-Checker
 

@@ -16,17 +16,17 @@ URL: `https://<cong-cua-ban>/`
 
 ### Tra cứu chứng chỉ
 
-1. Chọn chế độ tra cứu từ danh sách thả xuống. Các chế độ khả dụng phụ thuộc vào cấu hình `features.student_search_modes` của bản triển khai; những lựa chọn phổ biến:
-   - **Tên và ngày sinh**: mặc định cho hầu hết bản triển khai.
-   - **Tên và số báo danh (SBD)**: dùng khi ban tổ chức chỉ cấp SBD mà không cấp ngày sinh.
-   - **SBD và số điện thoại**: dùng khi quy tắc riêng tư yêu cầu người tra cứu tự chứng minh thông tin liên hệ.
-2. Điền vào form. Việc so khớp tên không phân biệt dấu (`Nguyễn` khớp với `nguyen`). Ngày sinh chấp nhận định dạng `DD/MM/YYYY` hoặc `YYYY-MM-DD`.
-3. Giải CAPTCHA dạng toán bên dưới form. Bấm **Làm mới** nếu các con số bị mờ.
+1. Form được cố định theo giá trị `student_search.mode` của bản triển khai (không có danh sách thả xuống để đổi chế độ):
+   - **`name_dob_captcha`** (mặc định): số báo danh (SBD) + họ tên + ngày sinh, sau đó giải CAPTCHA dạng toán.
+   - **`name_sbd_captcha`**: số báo danh (SBD) + họ tên, sau đó giải CAPTCHA dạng toán.
+   - **`sbd_phone`**: số báo danh (SBD) + 4 chữ số cuối số điện thoại trong hồ sơ; không có CAPTCHA nhưng vẫn bị giới hạn tần suất.
+2. Điền các trường hiển thị. Việc so khớp tên không phân biệt dấu (`Nguyễn` khớp với `nguyen`). Khi có trường ngày sinh, làm theo định dạng trong placeholder (`DD-MM-YYYY` theo mặc định).
+3. Nếu có CAPTCHA dạng toán, hãy giải. Bấm **Làm mới** nếu các con số bị mờ.
 4. Bấm **Tìm kiếm**. Nếu tìm thấy kết quả khớp, trang sẽ hiển thị nút **Tải chứng chỉ**.
 
 ### Tải về
 
-Bấm **Tải chứng chỉ**. Trình duyệt lưu file PDF với tên `<ten-ban>-<round>.pdf`. Nếu cổng này bật xác thực QR, file PDF sẽ nhúng mã QR đã ký liên kết tới trang Xác thực; bất kỳ ai quét mã đều được chuyển thẳng đến kết quả xác thực.
+Bấm **Tải chứng chỉ**. Trình duyệt lưu file PDF với tên `<project-slug>-<round>-<subject>-<sbd>.pdf`. Dấu tiếng Việt trong tên file tải xuống được gửi kèm `filename*` UTF-8 theo RFC 5987 và một bản dự phòng ASCII, nên trình duyệt hiện đại giữ nguyên dấu. Nếu cổng này bật xác thực QR, file PDF sẽ nhúng mã QR đã ký liên kết tới trang Xác thực; bất kỳ ai quét mã đều được chuyển thẳng đến kết quả xác thực.
 
 ### Khắc phục sự cố
 
@@ -43,7 +43,7 @@ URL: `https://<cong-cua-ban>/admin`
 
 Truy cập yêu cầu tài khoản admin. Có ba chế độ đăng nhập; cấu hình `admin.auth_mode` của bản triển khai quyết định bạn thấy chế độ nào:
 
-- **password**: đăng nhập bằng email và mật khẩu được cấp. Mật khẩu super-admin mặc định được đặt qua `ADMIN_DEFAULT_PASSWORD` ở lần khởi động đầu tiên; hãy đổi ngay lập tức.
+- **password**: đăng nhập bằng email và mật khẩu của tài khoản admin lưu trong cơ sở dữ liệu cổng (`admin_users`). Không bao giờ triển khai với placeholder `ADMIN_DEFAULT_PASSWORD=change-me`; chế độ production sẽ từ chối khởi động khi giá trị này còn đó.
 - **otp**: nhập email, nhận mã 6 số rồi dán lại. Mã hết hạn sau 5 phút.
 - **magic_link**: nhập email, nhận một liên kết bấm một lần là vào. Liên kết hết hạn sau 15 phút và chỉ dùng được một lần.
 
@@ -51,26 +51,21 @@ Session lưu trong `sessionStorage` và hết hạn theo TTL của JWT (mặc đ
 
 ### Tra cứu học viên (chế độ admin)
 
-Chỉ tìm theo **SBD**; tra cứu admin bỏ qua cơ chế so khớp tên không phân biệt dấu của học viên. Kết quả hiển thị mọi trường trong bản ghi, kể cả những trường đã bị ẩn khỏi cổng học viên qua `features.student_fields`.
+Chỉ tìm theo **SBD**; tra cứu admin bỏ qua cơ chế so khớp tên không phân biệt dấu của học viên. Kết quả hiển thị các trường học viên đã khai báo trong `data_mapping` (từ dòng SQLite) cùng danh sách chứng chỉ khả dụng. Mỗi lần tra cứu admin đều được ghi vào activity log.
 
 ### Cập nhật hồ sơ
 
-Nếu vai trò của bạn là `super-admin` hoặc `admin` (không phải `viewer`), thẻ kết quả sẽ có nút **Sửa** cho các trường có thể chỉnh sửa khai báo trong `admin.editable_fields`. Bản cập nhật được lưu vào KV store dưới dạng ghi đè, còn dữ liệu nhập gốc vẫn giữ nguyên.
-
-Mỗi lần ghi đều được lưu vào activity log (SQLite cục bộ và tùy chọn chuyển tiếp qua webhook Google Sheets). Bạn không thể xóa bản ghi log từ giao diện.
+Trang admin có sẵn chỉ đọc đối với hồ sơ học viên: giao diện gồm đăng nhập, tra cứu theo SBD và (với `super-admin`) hai công tắc bật/tắt tra cứu/tải công khai. Muốn cập nhật hồ sơ học viên, hãy chạy lại `lvt-cert ingest` (upsert idempotent theo SBD) thay vì sửa trực tiếp trên trình duyệt.
 
 ### Theo dõi vận chuyển
 
-Nếu `features.shipment.enabled` là true, trang admin hiển thị form shipment:
+Nếu `features.shipment.enabled` là true, người vận hành quản lý vận chuyển qua CLI `lvt-cert shipment` / `lvt-cert import-shipments` hoặc các endpoint `/api/admin/shipments/*` đã xác thực (nhập hàng loạt từ carrier, thêm/liệt kê/hủy bản nháp, xuất file). Trang admin có sẵn không có form shipment.
 
-1. Nhập SBD, trạng thái (chọn từ danh sách cấu hình, ví dụ `packed`, `in_transit`, `delivered`) và các trường mở rộng (`tracking_number`, `carrier`, `notes`, và tương tự).
-2. Gửi đi. Bản ghi được upsert: cùng SBD và round sẽ cập nhật vào dòng hiện có.
-
-Người nhận tra cứu trạng thái vận chuyển trên cổng học viên (nếu `features.shipment.public_fields` có để lộ cột) qua cùng cơ chế tra cứu được CAPTCHA bảo vệ.
+Người nhận tra cứu trạng thái vận chuyển trên cổng học viên qua thẻ vận chuyển được CAPTCHA bảo vệ, xác nhận danh tính bằng họ tên hoặc 4 chữ số cuối số điện thoại. Chỉ `features.shipment.public_fields` (cùng trạng thái và thời điểm cập nhật) được trả về.
 
 ### Đăng xuất
 
-Bấm **Đăng xuất** trên thanh tiêu đề. JWT bị xóa khỏi `sessionStorage` và một bản ghi thu hồi phía server được lưu lại. Ngay cả khi ai đó sao chép được token, các request sau đó vẫn thất bại.
+Bấm **Đăng xuất** trên thanh tiêu đề. JWT bị xóa khỏi `sessionStorage` và một bản ghi thu hồi phía server được lưu vào KV denylist (`POST /api/admin/logout`). Ngay cả khi ai đó sao chép được token, các request sau đó vẫn thất bại.
 
 ## Trang xác thực
 

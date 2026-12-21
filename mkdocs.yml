@@ -5,7 +5,7 @@ repo_url: https://github.com/Kein95/luonvuituoi-cert
 repo_name: Kein95/luonvuituoi-cert
 edit_uri: edit/main/docs/
 docs_dir: docs
-copyright: Copyright &copy; 2026 LUONVUITUOI-CERT, MIT License
+copyright: Copyright &copy; 2027 LUONVUITUOI-CERT, MIT License
 
 theme:
   name: material
@@ -87,6 +87,7 @@ nav:
   - Home: index.md
   - Quickstart: quickstart.md
   - User guide: user-guide.md
+  - Season rollout: season-rollout.md
   - Configuration: config-reference.md
   - Architecture: architecture.md
   - Guides:
@@ -153,6 +154,7 @@ plugins:
             Home: Trang chủ
             Quickstart: Bắt đầu nhanh
             User guide: Hướng dẫn sử dụng
+            Season rollout: Kế hoạch mùa giải
             Configuration: Cấu hình
             Architecture: Kiến trúc
             Guides: Hướng dẫn
