@@ -2,23 +2,114 @@
 
 {% block title %}{{ t("admin.title", default="Admin Panel") }} — {{ project.name }}{% endblock %}
 
+{% block styles %}
+<style>
+#login-card {
+  max-width: 440px;
+  margin: var(--s-7) auto;
+  padding: var(--s-6);
+}
+#login-form .form-actions { align-items: stretch; }
+#login-form #submit-btn { width: 100%; }
+#login-form .form-actions .badge { align-self: flex-start; }
+.dashboard-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+#dashboard-title { margin: 0; }
+#dashboard-user { margin: var(--s-2) 0 0; }
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--s-5);
+  margin-top: var(--s-5);
+}
+.features-card {
+  background: var(--c-surface-2);
+  border: 2px solid var(--c-border);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  margin: 0;
+  min-width: 0;
+  box-shadow: var(--shadow-2);
+}
+.features-card legend {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--fs-h4);
+  letter-spacing: var(--track-display);
+  padding: 0 6px;
+  color: var(--c-ink);
+}
+.features-card .subtitle {
+  margin: var(--s-1) 0 var(--s-3);
+  font-size: var(--fs-small);
+}
+.panel-title { margin: 0 0 var(--s-3); font-size: var(--fs-h4); }
+.lookup-card, .list-card { min-width: 0; }
+.lookup-row { display: flex; gap: 10px; }
+.lookup-row input { flex: 1; min-width: 0; }
+#lookup-result { margin-top: var(--s-4); }
+#lookup-reason { margin-top: var(--s-3); }
+.list-card { margin-top: var(--s-5); }
+#list-form { margin-top: var(--s-3); }
+.list-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--s-3);
+  align-items: end;
+}
+#list-form .form-actions { margin-top: var(--s-4); }
+#list-count {
+  margin: 0;
+  color: var(--c-ink-muted);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+#list-count:not(:empty) { margin: 0 0 var(--s-2); }
+#list-error { margin-top: var(--s-3); }
+#list-result { margin-top: var(--s-4); }
+table.atbl { min-width: 760px; }
+@media (max-width: 560px) {
+  #login-card { margin: var(--s-4) auto; padding: 20px; }
+  .dashboard-head { align-items: stretch; }
+  .dashboard-head h2 { width: 100%; }
+  .dashboard-head #sign-out { width: 100%; }
+  .lookup-row { flex-direction: column; }
+  .lookup-row button { width: 100%; }
+  .list-filters { grid-template-columns: 1fr; }
+  #list-form .form-actions button[type="submit"] { width: 100%; }
+  .features-card { padding: 16px; }
+}
+</style>
+{% endblock %}
+
 {% block main %}
 <section id="login-card" class="card">
-  <h2>{{ t("admin.title", default="Admin Panel") }}</h2>
+  <h2 class="hero-title">{{ t("admin.title", default="Admin Panel") }}</h2>
   <p class="subtitle">{{ t("admin.login_subtitle", default="Sign in with your admin account.") }}</p>
 
   <form id="login-form" autocomplete="off">
-    <label for="email">{{ t("admin.label_email", default="Email") }}</label>
-    <input id="email" name="email" type="email" autocomplete="username" required maxlength="120">
+    <div class="field">
+      <label for="email">{{ t("admin.label_email", default="Email") }}</label>
+      <input id="email" name="email" type="email" autocomplete="username" required maxlength="120">
+    </div>
     {% if auth_mode == "password" %}
-      <label for="password" style="margin-top:12px;">{{ t("admin.label_password", default="Password") }}</label>
+    <div class="field">
+      <label for="password">{{ t("admin.label_password", default="Password") }}</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
     {% endif %}
     {% if auth_mode == "otp_email" %}
-      <label for="code" id="code-label" style="margin-top:12px; display:none;">{{ t("admin.label_otp", default="Verification code") }}</label>
-      <input id="code" name="code" type="text" inputmode="numeric" maxlength="6" style="display:none;">
+    <div class="field">
+      <label for="code" id="code-label" hidden>{{ t("admin.label_otp", default="Verification code") }}</label>
+      <input id="code" name="code" type="text" inputmode="numeric" maxlength="6" hidden>
+    </div>
     {% endif %}
-    <div style="margin-top:14px; display:flex; gap:10px; align-items:center;">
+    <div class="form-actions">
       <button type="submit" id="submit-btn">{{ t("admin.sign_in", default="Sign in") }}</button>
       <span id="status" class="badge" role="status" aria-live="polite" hidden></span>
     </div>
@@ -26,41 +117,85 @@
 </section>
 
 <section id="dashboard" class="card" role="region" aria-live="polite" hidden>
-  <div style="display:flex; justify-content:space-between; align-items:center;">
-    <h2 id="dashboard-title">{{ t("admin.title", default="Admin Panel") }}</h2>
+  <div class="dashboard-head">
+    <h2 id="dashboard-title" class="hero-title">{{ t("admin.title", default="Admin Panel") }}</h2>
     <button type="button" id="sign-out">{{ t("admin.sign_out", default="Sign out") }}</button>
   </div>
   <p id="dashboard-user" class="subtitle"></p>
 
-  <section id="features-card" style="margin-top:20px;" hidden>
-    <h3 style="font-size:1.05rem; margin-bottom:6px;">{{ t("admin.features_title", default="Public surface") }}</h3>
-    <p class="subtitle" style="margin-top:0;">{{ t("admin.features_subtitle", default="Super-admin only. Download depends on lookup.") }}</p>
-    <label style="display:flex; align-items:center; gap:10px; margin-top:10px;">
-      <input id="feature-lookup" type="checkbox">
-      <span>{{ t("admin.features_lookup", default="Enable public lookup") }}</span>
-    </label>
-    <label style="display:flex; align-items:center; gap:10px; margin-top:8px;">
-      <input id="feature-download" type="checkbox">
-      <span>{{ t("admin.features_download", default="Enable public certificate download") }}</span>
-    </label>
-    <div style="margin-top:10px; display:flex; gap:10px; align-items:center;">
-      <button type="button" id="feature-save">{{ t("admin.features_save", default="Save") }}</button>
-      <span id="feature-status" class="badge" role="status" aria-live="polite" hidden></span>
-    </div>
-  </section>
+  <div class="dashboard-grid">
+    <fieldset id="features-card" class="features-card" hidden>
+      <legend>{{ t("admin.features_title", default="Public surface") }}</legend>
+      <p class="subtitle">{{ t("admin.features_subtitle", default="Super-admin only. Download depends on lookup.") }}</p>
+      <label class="check-row" for="feature-lookup">
+        <input id="feature-lookup" type="checkbox">
+        <span>{{ t("admin.features_lookup", default="Enable public lookup") }}</span>
+      </label>
+      <label class="check-row" for="feature-download">
+        <input id="feature-download" type="checkbox">
+        <span>{{ t("admin.features_download", default="Enable public certificate download") }}</span>
+      </label>
+      <div class="form-actions">
+        <button type="button" id="feature-save">{{ t("admin.features_save", default="Save") }}</button>
+        <span id="feature-status" class="badge" role="status" aria-live="polite" hidden></span>
+      </div>
+    </fieldset>
 
-  <h3 style="margin-top:20px; font-size:1.05rem;">{{ t("admin.students", default="Students") }}</h3>
-  <form id="lookup-form">
-    <label for="lookup-sbd">{{ t("search.label_registration", default="Registration number") }}</label>
-    <div style="display:flex; gap:10px;">
-      <input id="lookup-sbd" type="text" required maxlength="64">
-      <button type="submit">{{ t("portal.search_button", default="Search") }}</button>
-    </div>
-  </form>
-  <div id="lookup-result" style="margin-top:16px;" hidden>
-    <dl id="lookup-fields"></dl>
-    <p id="lookup-reason" class="reason" hidden></p>
+    <section class="panel lookup-card">
+      <h3 class="panel-title">{{ t("admin.lookup_title", default="Students lookup") }}</h3>
+      <form id="lookup-form">
+        <div class="field">
+          <label for="lookup-sbd">{{ t("search.label_registration", default="Registration number") }}</label>
+          <div class="lookup-row">
+            <input id="lookup-sbd" type="text" required maxlength="64">
+            <button type="submit">{{ t("portal.search_button", default="Search") }}</button>
+          </div>
+        </div>
+      </form>
+      <div id="lookup-result" hidden>
+        <dl id="lookup-fields" class="kv-list"></dl>
+        <p id="lookup-reason" class="reason" hidden></p>
+      </div>
+    </section>
   </div>
+
+  <section class="panel list-card">
+    <h3 class="panel-title">{{ t("admin.list_title", default="Students list") }}</h3>
+    <p class="hint">{{ t("admin.list_hint", default="Filter by at least one field. Name matches from 2 characters; phone matches the last 4 digits.") }}</p>
+    <form id="list-form" novalidate>
+      <div class="list-filters">
+        <div class="field">
+          <label for="list-name">{{ t("admin.list_name", default="Full name") }}</label>
+          <input id="list-name" type="text" minlength="2" maxlength="120" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="list-sbd">{{ t("search.label_registration", default="Registration number") }}</label>
+          <input id="list-sbd" type="text" maxlength="64">
+        </div>
+        <div class="field">
+          <label for="list-dob">{{ t("admin.list_dob", default="Date of birth") }}</label>
+          <input id="list-dob" type="text" placeholder="DD/MM/YYYY" maxlength="20">
+        </div>
+        <div class="field">
+          <label for="list-phone">{{ t("admin.list_phone", default="Phone (last 4 digits)") }}</label>
+          <input id="list-phone" type="text" inputmode="numeric" maxlength="20">
+        </div>
+        <div class="field">
+          <label for="list-round">{{ t("admin.list_round", default="Round") }}</label>
+          <select id="list-round">
+            <option value="">{{ t("admin.list_all_rounds", default="All rounds") }}</option>
+            {% for r in rounds %}<option value="{{ r.id }}">{{ r.label }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit">{{ t("admin.list_submit", default="List students") }}</button>
+      </div>
+    </form>
+    <p id="list-count" aria-live="polite"></p>
+    <p id="list-error" class="reason" role="status" aria-live="polite" hidden></p>
+    <div id="list-result"></div>
+  </section>
 </section>
 {% endblock %}
 
@@ -73,12 +208,32 @@
     search: {{ search_endpoint | tojson }},
     featuresRead: "/api/admin/features",
     featuresUpdate: "/api/admin/features/update",
+    list: "/api/admin/list",
   };
   const authMode = {{ auth_mode | tojson }};
   const labels = {
     invalid: {{ t("errors.invalid_credentials", default="Invalid credentials.") | tojson }},
     otpSent: {{ t("admin.otp_sent", default="Check your email for a verification code.") | tojson }},
     magicSent: {{ t("admin.magic_sent", default="Check your email for a sign-in link.") | tojson }},
+    networkError: {{ t("errors.network", default="Network error. Please check your connection and try again.") | tojson }},
+    error: {{ t("admin.error", default="Something went wrong. Please try again.") | tojson }},
+    listEmpty: {{ t("admin.list_empty", default="No students match these filters.") | tojson }},
+    listTruncated: {{ t("admin.list_truncated", default="Showing the first $shown of $total matches.") | tojson }},
+    listCount: {{ t("admin.list_count", default="Matches: $total") | tojson }},
+    listErrorFilter: {{ t("admin.list_error_filter", default="Enter at least one filter. A name filter needs at least 2 characters.") | tojson }},
+    colSbd: {{ t("search.label_registration", default="Registration number") | tojson }},
+    colName: {{ t("admin.list_name", default="Full name") | tojson }},
+    colRound: {{ t("admin.list_round", default="Round") | tojson }},
+    colExtra: {{ t("admin.list_col_extra", default="School / Details") | tojson }},
+    fields: {
+      full_name: {{ t("fields.full_name", default="Full name") | tojson }},
+      dob: {{ t("fields.dob", default="Date of birth") | tojson }},
+      sbd: {{ t("fields.sbd", default="Registration number") | tojson }},
+      grade: {{ t("fields.grade", default="Grade") | tojson }},
+      phone: {{ t("fields.phone", default="Phone") | tojson }},
+      school: {{ t("fields.school", default="School") | tojson }},
+      result: {{ t("fields.result", default="Result") | tojson }},
+    },
   };
   const TOKEN_KEY = "lvt_admin_token";
   // NOTE: The JWT lives in sessionStorage (survives reload, not a new tab). Any
@@ -104,12 +259,25 @@
   const featureDownload = document.getElementById("feature-download");
   const featureSave = document.getElementById("feature-save");
   const featureStatus = document.getElementById("feature-status");
+  const listForm = document.getElementById("list-form");
+  const listName = document.getElementById("list-name");
+  const listSbd = document.getElementById("list-sbd");
+  const listDob = document.getElementById("list-dob");
+  const listPhone = document.getElementById("list-phone");
+  const listRound = document.getElementById("list-round");
+  const listResult = document.getElementById("list-result");
+  const listCount = document.getElementById("list-count");
+  const listError = document.getElementById("list-error");
 
   function readToken() {
     try { return sessionStorage.getItem(TOKEN_KEY) || ""; } catch (_) { return ""; }
   }
   function writeToken(t) {
     try { t ? sessionStorage.setItem(TOKEN_KEY, t) : sessionStorage.removeItem(TOKEN_KEY); } catch (_) { /* noop */ }
+  }
+
+  function fieldLabel(key) {
+    return labels.fields[key] || String(key).replace(/_/g, " ");
   }
 
   function showBadge(ok, text) {
@@ -149,6 +317,11 @@
     lookupReason.hidden = true;
     lookupReason.textContent = "";
     lookupSbd.value = "";
+    listResult.innerHTML = "";
+    listCount.textContent = "";
+    listError.hidden = true;
+    listError.textContent = "";
+    listForm.reset();
     dashboardUser.textContent = "";
     featuresCard.hidden = true;
     featureStatus.hidden = true;
@@ -202,7 +375,7 @@
       if (!resp.ok) {
         featureStatus.classList.remove("ok");
         featureStatus.classList.add("bad");
-        featureStatus.textContent = data.error || "error";
+        featureStatus.textContent = data.error || labels.error;
         return;
       }
       featureLookup.checked = !!data.lookup_enabled;
@@ -212,7 +385,7 @@
     } catch (_) {
       featureStatus.classList.remove("ok");
       featureStatus.classList.add("bad");
-      featureStatus.textContent = "network error";
+      featureStatus.textContent = labels.networkError;
     } finally {
       featureSave.disabled = false;
     }
@@ -238,8 +411,8 @@
       if (data.challenge_issued) {
         showBadge(true, authMode === "otp_email" ? labels.otpSent : labels.magicSent);
         if (authMode === "otp_email") {
-          document.getElementById("code").style.display = "";
-          document.getElementById("code-label").style.display = "";
+          document.getElementById("code").hidden = false;
+          document.getElementById("code-label").hidden = false;
         }
         return;
       }
@@ -248,6 +421,7 @@
       }
     } catch (err) {
       showBadge(false, "✗");
+      loginBadge.textContent = labels.networkError;
     } finally {
       loginBtn.disabled = false;
     }
@@ -275,7 +449,7 @@
       for (const [k, v] of Object.entries(data.fields || {})) {
         if (!v) continue;
         const dt = document.createElement("dt");
-        dt.textContent = k;
+        dt.textContent = fieldLabel(k);
         const dd = document.createElement("dd");
         dd.textContent = v;
         lookupFields.appendChild(dt);
@@ -283,13 +457,133 @@
       }
     } catch (err) {
       lookupReason.hidden = false;
-      lookupReason.textContent = "network error";
+      lookupReason.textContent = labels.networkError;
+    }
+  }
+
+  function renderListCount(total, shown, truncated) {
+    if (!total) {
+      listCount.textContent = "";
+      return;
+    }
+    if (truncated) {
+      listCount.textContent = labels.listTruncated
+        .replace("$shown", String(shown))
+        .replace("$total", String(total));
+    } else {
+      listCount.textContent = labels.listCount.replace("$total", String(total));
+    }
+  }
+
+  function renderList(data) {
+    listResult.innerHTML = "";
+    const rows = Array.isArray(data.rows) ? data.rows : [];
+    if (!rows.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = labels.listEmpty;
+      listResult.appendChild(empty);
+      return;
+    }
+    const wrap = document.createElement("div");
+    wrap.className = "tbl-wrap";
+    const table = document.createElement("table");
+    table.className = "atbl";
+    const thead = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    for (const heading of [labels.colSbd, labels.colName, labels.colRound, labels.colExtra]) {
+      const th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = heading;
+      headRow.appendChild(th);
+    }
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+    const tbody = document.createElement("tbody");
+    for (const row of rows) {
+      const tr = document.createElement("tr");
+      const extraParts = [];
+      for (const [k, v] of Object.entries(row.fields || {})) {
+        if (!v) continue;
+        if (k === "sbd" || k === "name") continue;
+        if (String(v) === String(row.sbd || "") || String(v) === String(row.name || "")) continue;
+        extraParts.push(fieldLabel(k) + ": " + v);
+      }
+      const cells = [
+        row.sbd || "",
+        row.name || "",
+        row.round_label || row.round_id || "",
+        extraParts.join(" · "),
+      ];
+      for (const value of cells) {
+        const td = document.createElement("td");
+        td.textContent = value;
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    listResult.appendChild(wrap);
+  }
+
+  async function submitList(event) {
+    event.preventDefault();
+    listError.hidden = true;
+    listError.textContent = "";
+    const token = readToken();
+    if (!token) { exitDashboard(); return; }
+    const name = listName.value.trim();
+    const sbd = listSbd.value.trim();
+    const dob = listDob.value.trim();
+    const phone = listPhone.value.trim();
+    const roundId = listRound.value;
+    if ((!name && !sbd && !dob && !phone) || (name && name.length < 2)) {
+      listResult.innerHTML = "";
+      listCount.textContent = "";
+      listError.hidden = false;
+      listError.textContent = labels.listErrorFilter;
+      return;
+    }
+    const payload = { token };
+    if (name) payload.name = name;
+    if (sbd) payload.sbd = sbd;
+    if (dob) payload.dob = dob;
+    if (phone) payload.phone = phone;
+    if (roundId) payload.round_id = roundId;
+    const listBtn = listForm.querySelector('button[type="submit"]');
+    if (listBtn) listBtn.disabled = true;
+    try {
+      const resp = await fetch(endpoints.list, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (resp.status === 401) { exitDashboard(); return; }
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        listResult.innerHTML = "";
+        listCount.textContent = "";
+        listError.hidden = false;
+        listError.textContent = data.error || labels.error;
+        return;
+      }
+      renderList(data);
+      renderListCount(data.total || 0, Array.isArray(data.rows) ? data.rows.length : 0, !!data.truncated);
+    } catch (err) {
+      listResult.innerHTML = "";
+      listCount.textContent = "";
+      listError.hidden = false;
+      listError.textContent = labels.networkError;
+    } finally {
+      if (listBtn) listBtn.disabled = false;
     }
   }
 
   signOutBtn.addEventListener("click", exitDashboard);
   loginForm.addEventListener("submit", submitLogin);
   lookupForm.addEventListener("submit", submitLookup);
+  listForm.addEventListener("submit", submitList);
   featureLookup.addEventListener("change", applyFeatureInvariant);
   featureSave.addEventListener("click", saveFeatureState);
 

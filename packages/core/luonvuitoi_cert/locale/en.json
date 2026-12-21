@@ -1,11 +1,29 @@
 {
+  "nav": {
+    "home": "Portal",
+    "verify": "Verify",
+    "admin": "Admin"
+  },
+  "fields": {
+    "full_name": "Full name",
+    "dob": "Date of birth",
+    "sbd": "Registration number",
+    "grade": "Grade",
+    "phone": "Phone",
+    "school": "School",
+    "result": "Result"
+  },
   "portal": {
     "title": "Certificate Portal",
     "subtitle": "Look up and download your certificate",
     "search_button": "Search",
     "download_button": "Download",
     "verify_button": "Verify",
-    "captcha_label": "Please solve the captcha"
+    "captcha_label": "Please solve the captcha",
+    "captcha_refresh": "Refresh captcha",
+    "available_certs": "Available certificates",
+    "nav_aria": "Main navigation",
+    "skip_to_content": "Skip to content"
   },
   "search": {
     "label_name": "Full name",
@@ -19,7 +37,11 @@
     "rate_limited": "Too many attempts. Please wait a moment before retrying.",
     "admin_required": "Admin sign-in required.",
     "expired": "Your session has expired. Please sign in again.",
-    "server": "Something went wrong. Please try again."
+    "server": "Something went wrong. Please try again.",
+    "network": "Network error. Please check your connection and try again.",
+    "http": "Server returned HTTP $status.",
+    "bad_response": "Unexpected response from the server.",
+    "invalid_credentials": "Invalid credentials."
   },
   "shipment": {
     "title": "Track your certificate shipment",
@@ -35,20 +57,54 @@
   "verify": {
     "title": "Certificate Verification",
     "subtitle": "Scan the QR from a printed certificate to confirm authenticity.",
+    "label_blob": "QR payload",
     "valid": "Signature valid",
     "tampered": "Signature does not match. Certificate may be altered.",
     "upload_image": "Upload QR image",
     "upload_no_qr": "No QR detected in image.",
     "upload_too_large": "Image too large (max 10 MB).",
     "upload_unavailable": "QR decoder unavailable.",
-    "upload_read_failed": "Could not read image file."
+    "upload_read_failed": "Could not read image file.",
+    "field": {
+      "sbd": "Registration #",
+      "round_id": "Round",
+      "subject_code": "Subject",
+      "result": "Result",
+      "issued_at": "Issued"
+    }
   },
   "admin": {
     "title": "Admin Panel",
+    "login_subtitle": "Sign in with your admin account.",
+    "label_email": "Email",
+    "label_password": "Password",
+    "label_otp": "Verification code",
     "sign_in": "Sign in",
     "sign_out": "Sign out",
+    "otp_sent": "Check your email for a verification code.",
+    "magic_sent": "Check your email for a sign-in link.",
     "students": "Students",
     "shipments": "Shipments",
-    "activity_log": "Activity log"
+    "activity_log": "Activity log",
+    "features_title": "Public surface",
+    "features_subtitle": "Super-admin only. Download depends on lookup.",
+    "features_lookup": "Enable public lookup",
+    "features_download": "Enable public certificate download",
+    "features_save": "Save",
+    "lookup_title": "Students lookup",
+    "list_title": "Students list",
+    "list_hint": "Filter by at least one field. Name matches from 2 characters; phone matches the last 4 digits.",
+    "list_empty": "No students match these filters.",
+    "list_truncated": "Showing the first $shown of $total matches.",
+    "list_count": "Matches: $total",
+    "list_name": "Full name",
+    "list_dob": "Date of birth",
+    "list_phone": "Phone (last 4 digits)",
+    "list_round": "Round",
+    "list_submit": "List students",
+    "list_all_rounds": "All rounds",
+    "list_error_filter": "Enter at least one filter. A name filter needs at least 2 characters.",
+    "list_col_extra": "School / Details",
+    "error": "Something went wrong. Please try again."
   }
 }

@@ -41,6 +41,7 @@ def render_certificate_checker_page(
     context["verify_endpoint"] = verify_endpoint
     context["static_url_prefix"] = static_url_prefix.rstrip("/")
     context["csp_nonce"] = csp_nonce
+    context["active_nav"] = "verify"
     return _render("certificate-checker.html.j2", context)
 
 
@@ -75,6 +76,7 @@ def render_student_portal_page(
             "shipment_lookup_endpoint": shipment_lookup_endpoint,
             "rounds": [{"id": r.id, "label": r.label} for r in config.rounds],
             "csp_nonce": csp_nonce,
+            "active_nav": "home",
         }
     )
     return _render("index.html.j2", context)
@@ -101,6 +103,8 @@ def render_admin_page(
             "login_endpoint": login_endpoint,
             "search_endpoint": search_endpoint,
             "csp_nonce": csp_nonce,
+            "rounds": [{"id": r.id, "label": r.label} for r in config.rounds],
+            "active_nav": "admin",
         }
     )
     return _render("admin.html.j2", context)

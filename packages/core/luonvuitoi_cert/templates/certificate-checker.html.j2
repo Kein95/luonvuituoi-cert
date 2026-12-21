@@ -2,19 +2,43 @@
 
 {% block title %}{{ t("verify.title", default="Certificate Verification") }} — {{ project.name }}{% endblock %}
 
+{% block main_attrs %} class="narrow"{% endblock %}
+
+{% block styles %}
+<style>
+#result { margin-top: var(--s-5); }
+#result-title { margin-bottom: var(--s-2); }
+#result-reason { margin-top: var(--s-3); }
+#upload-label { cursor: pointer; }
+#upload-hint { flex-basis: 100%; margin-top: var(--s-2); }
+@media (max-width: 560px) {
+  #verify-form .form-actions { align-items: stretch; }
+  #verify-form .form-actions #submit-btn,
+  #verify-form .form-actions #upload-label { width: 100%; }
+  #status { align-self: flex-start; }
+}
+</style>
+{% endblock %}
+
 {% block main %}
 <section class="card">
-  <h2>{{ t("verify.title", default="Certificate Verification") }}</h2>
+  <h2 class="hero-title">{{ t("verify.title", default="Certificate Verification") }}</h2>
   <p class="subtitle">{{ t("verify.subtitle", default="Scan the QR from a printed certificate to confirm authenticity.") }}</p>
   <form id="verify-form" autocomplete="off">
-    <label for="blob">{{ t("verify.label_blob", default="QR payload") }}</label>
-    <textarea id="blob" name="blob" rows="4" spellcheck="false" required></textarea>
-    <div style="margin-top:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+    <div class="field">
+      <label for="blob">{{ t("verify.label_blob", default="QR payload") }}</label>
+      <textarea id="blob" name="blob" rows="4" spellcheck="false" required></textarea>
+    </div>
+    <div class="form-actions">
       <button type="submit" id="submit-btn">{{ t("portal.verify_button", default="Verify") }}</button>
-      <label class="upload-btn" id="upload-label" hidden style="background:var(--bg); color:var(--ink); border:1px solid var(--border); border-radius:8px; padding:10px 18px; cursor:pointer; font-size:0.95rem; font-weight:500; display:inline-flex; align-items:center; gap:6px; margin-bottom:0;">
-        <span>🖼️</span>
+      <label class="btn upload-btn" id="upload-label" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <path d="m21 15-5-5L5 21"></path>
+        </svg>
         <span>{{ t("verify.upload_image", default="Upload QR image") }}</span>
-        <input type="file" id="qr-file" accept="image/*" hidden>
+        <input type="file" id="qr-file" class="visually-hidden" accept="image/*">
       </label>
       <span id="status" class="badge" role="status" aria-live="polite" hidden></span>
       <span id="upload-hint" class="reason" role="status" aria-live="polite" hidden></span>
@@ -23,9 +47,9 @@
 </section>
 
 <section id="result" class="card" role="region" aria-live="polite" aria-atomic="true" hidden>
-  <h2 id="result-title"></h2>
+  <h2 id="result-title" class="hero-title"></h2>
   <p id="result-reason" class="reason" hidden></p>
-  <dl id="result-fields"></dl>
+  <dl id="result-fields" class="kv-list"></dl>
 </section>
 {% endblock %}
 
@@ -47,6 +71,9 @@
   const labels = {
     valid: {{ t("verify.valid", default="Signature valid") | tojson }},
     tampered: {{ t("verify.tampered", default="Signature does not match — certificate may be altered.") | tojson }},
+    httpError: {{ t("errors.http", default="Server returned HTTP $status.") | tojson }},
+    badResponse: {{ t("errors.bad_response", default="Unexpected response from the server.") | tojson }},
+    networkError: {{ t("errors.network", default="Network error. Please check your connection and try again.") | tojson }},
     fields: {
       sbd: {{ t("verify.field.sbd", default="Registration #") | tojson }},
       round_id: {{ t("verify.field.round_id", default="Round") | tojson }},
@@ -121,15 +148,18 @@
       });
       if (!resp.ok) {
         showBadge(false, "✗");
-        render({ valid: false, reason: "server returned HTTP " + resp.status });
+        render({
+          valid: false,
+          reason: labels.httpError.replace("$status", String(resp.status)),
+        });
         return;
       }
-      const data = await resp.json().catch(() => ({ valid: false, reason: "bad response" }));
+      const data = await resp.json().catch(() => ({ valid: false, reason: labels.badResponse }));
       showBadge(!!data.valid, data.valid ? "✓" : "✗");
       render(data);
     } catch (err) {
       showBadge(false, "✗");
-      render({ valid: false, reason: "network error: " + err.message });
+      render({ valid: false, reason: labels.networkError });
     } finally {
       btn.disabled = false;
     }

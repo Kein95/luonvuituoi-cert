@@ -2,107 +2,169 @@
 
 {% block title %}{{ t("portal.title", default="Certificate Portal") }} — {{ project.name }}{% endblock %}
 
+{% block styles %}
+<style>
+.portal-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s-4);
+}
+.portal-grid > .card + .card { margin-top: 0; }
+.portal-grid > .card { min-width: 0; }
+.portal-grid > #result { grid-column: 1 / -1; }
+@media (min-width: 960px) {
+  .portal-grid { grid-template-columns: repeat(12, 1fr); gap: var(--s-5); }
+  .portal-grid > .search-card { grid-column: 1 / span 7; grid-row: 1; }
+  .portal-grid > #shipment-card { grid-column: 8 / span 5; grid-row: 1; }
+  .portal-grid > #result { grid-column: 1 / -1; grid-row: 2; }
+  .portal-grid.no-shipment > .search-card {
+    grid-column: 3 / span 8;
+    margin-inline: auto;
+  }
+}
+#ship-result { margin-top: var(--s-4); }
+#ship-result-status {
+  font-weight: 700;
+  color: var(--c-ink);
+  margin: 0 0 var(--s-2);
+}
+#ship-result-updated { margin: var(--s-2) 0 0; font-size: var(--fs-small); }
+@media (max-width: 560px) {
+  .form-actions { align-items: stretch; }
+  .form-actions button[type="submit"] { width: 100%; }
+  .cert-row { flex-direction: column; align-items: stretch; }
+  .cert-row button { width: 100%; }
+  .portal-grid .card .form-actions .badge { align-self: flex-start; }
+}
+</style>
+{% endblock %}
+
 {% block main %}
-<section class="card">
-  <h2>{{ t("portal.title", default="Certificate Portal") }}</h2>
-  <p class="subtitle">{{ t("portal.subtitle", default="Look up and download your certificate") }}</p>
-  <form id="search-form" autocomplete="off">
-    {% if search_mode == "name_dob_captcha" %}
-      <label for="name">{{ t("search.label_name", default="Full name") }}</label>
-      <input id="name" name="name" type="text" required maxlength="120" autocomplete="off">
-      <label for="dob" style="margin-top:12px;">{{ t("search.label_dob", default="Date of birth") }}</label>
-      <input id="dob" name="dob" type="text" placeholder="DD-MM-YYYY" required>
-      <label for="sbd" style="margin-top:12px;">{{ t("search.label_registration", default="Registration number") }}</label>
-      <input id="sbd" name="sbd" type="text" required maxlength="64">
-    {% elif search_mode == "name_sbd_captcha" %}
-      <label for="name">{{ t("search.label_name", default="Full name") }}</label>
-      <input id="name" name="name" type="text" required maxlength="120">
-      <label for="sbd" style="margin-top:12px;">{{ t("search.label_registration", default="Registration number") }}</label>
-      <input id="sbd" name="sbd" type="text" required maxlength="64">
-    {% elif search_mode == "sbd_phone" %}
-      <label for="sbd">{{ t("search.label_registration", default="Registration number") }}</label>
-      <input id="sbd" name="sbd" type="text" required maxlength="64">
-      <label for="phone" style="margin-top:12px;">{{ t("search.label_phone", default="Phone (last 4 digits)") }}</label>
-      <input id="phone" name="phone" type="text" required inputmode="numeric" maxlength="20">
-    {% endif %}
+<div class="portal-grid{% if not shipment_enabled %} no-shipment{% endif %}">
+  <section class="card search-card">
+    <h2 class="hero-title">{{ t("portal.title", default="Certificate Portal") }}</h2>
+    <p class="subtitle">{{ t("portal.subtitle", default="Look up and download your certificate") }}</p>
+    <form id="search-form" autocomplete="off">
+      {% if search_mode == "name_dob_captcha" %}
+        <div class="field">
+          <label for="name">{{ t("search.label_name", default="Full name") }}</label>
+          <input id="name" name="name" type="text" required maxlength="120" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="dob">{{ t("search.label_dob", default="Date of birth") }}</label>
+          <input id="dob" name="dob" type="text" placeholder="DD-MM-YYYY" required>
+        </div>
+        <div class="field">
+          <label for="sbd">{{ t("search.label_registration", default="Registration number") }}</label>
+          <input id="sbd" name="sbd" type="text" required maxlength="64">
+        </div>
+      {% elif search_mode == "name_sbd_captcha" %}
+        <div class="field">
+          <label for="name">{{ t("search.label_name", default="Full name") }}</label>
+          <input id="name" name="name" type="text" required maxlength="120">
+        </div>
+        <div class="field">
+          <label for="sbd">{{ t("search.label_registration", default="Registration number") }}</label>
+          <input id="sbd" name="sbd" type="text" required maxlength="64">
+        </div>
+      {% elif search_mode == "sbd_phone" %}
+        <div class="field">
+          <label for="sbd">{{ t("search.label_registration", default="Registration number") }}</label>
+          <input id="sbd" name="sbd" type="text" required maxlength="64">
+        </div>
+        <div class="field">
+          <label for="phone">{{ t("search.label_phone", default="Phone (last 4 digits)") }}</label>
+          <input id="phone" name="phone" type="text" required inputmode="numeric" maxlength="20">
+        </div>
+      {% endif %}
 
-    {% if captcha_required %}
-    <div id="captcha-block" style="margin-top:12px;">
-      <label for="captcha-answer">{{ t("portal.captcha_label", default="Please solve the captcha") }}</label>
-      <div style="display:flex; gap:10px; align-items:center;">
-        <span id="captcha-question" style="font-family:ui-monospace,monospace; font-weight:600;"></span>
-        <input id="captcha-answer" name="captcha-answer" type="text" inputmode="numeric" required style="max-width:120px;">
-        <button type="button" id="refresh-captcha" aria-label="{{ t('portal.captcha_refresh', default='Refresh') }}">⟳</button>
+      {% if captcha_required %}
+      <div id="captcha-block" class="field">
+        <label for="captcha-answer">{{ t("portal.captcha_label", default="Please solve the captcha") }}</label>
+        <div class="captcha-row">
+          <span id="captcha-question"></span>
+          <input id="captcha-answer" name="captcha-answer" type="text" inputmode="numeric" required>
+          <button type="button" id="refresh-captcha" class="btn-icon" aria-label="{{ t('portal.captcha_refresh', default='Refresh') }}">⟳</button>
+        </div>
       </div>
-    </div>
-    {% endif %}
+      {% endif %}
 
-    <div style="margin-top:14px; display:flex; gap:10px; align-items:center;">
-      <button type="submit" id="submit-btn">{{ t("portal.search_button", default="Search") }}</button>
-      <span id="status" class="badge" role="status" aria-live="polite" hidden></span>
-    </div>
-  </form>
-</section>
-
-<section id="result" class="card" role="region" aria-live="polite" aria-atomic="true" hidden>
-  <h2 id="result-title"></h2>
-  <p id="result-reason" class="reason" hidden></p>
-  <dl id="student-fields"></dl>
-  <h3 style="margin-top:20px; font-size:1.05rem;">{{ t("portal.available_certs", default="Available certificates") }}</h3>
-  <ul id="cert-list" style="list-style:none; padding:0; margin:8px 0 0;"></ul>
-</section>
-
-{% if shipment_enabled %}
-<section class="card" id="shipment-card">
-  <h2>{{ t("shipment.title", default="Track your certificate shipment") }}</h2>
-  <p class="subtitle">{{ t("shipment.subtitle", default="Check the delivery status of your certificate.") }}</p>
-  <form id="shipment-form" autocomplete="off">
-    {% if rounds | length > 1 %}
-    <label for="ship-round">{{ t("shipment.label_round", default="Round") }}</label>
-    <select id="ship-round" name="round_id" required>
-      {% for r in rounds %}<option value="{{ r.id }}">{{ r.label }}</option>{% endfor %}
-    </select>
-    <label for="ship-sbd" style="margin-top:12px;">{{ t("search.label_registration", default="Registration number") }}</label>
-    {% else %}
-    <input type="hidden" name="round_id" value="{{ rounds[0].id if rounds else '' }}">
-    <label for="ship-sbd">{{ t("search.label_registration", default="Registration number") }}</label>
-    {% endif %}
-    <input id="ship-sbd" name="sbd" type="text" required maxlength="64">
-
-    {% if shipment_phone_enabled %}
-    <p class="subtitle" style="margin-top:12px;">{{ t("shipment.identity_hint", default="Enter your name or phone number to confirm it's you.") }}</p>
-    {% else %}
-    <p class="subtitle" style="margin-top:12px;">{{ t("shipment.identity_hint_name", default="Enter your name to confirm it's you.") }}</p>
-    {% endif %}
-    <label for="ship-name">{{ t("search.label_name", default="Full name") }}</label>
-    <input id="ship-name" name="name" type="text" maxlength="120" autocomplete="off">
-    {% if shipment_phone_enabled %}
-    <label for="ship-phone" style="margin-top:12px;">{{ t("search.label_phone", default="Phone (last 4 digits)") }}</label>
-    <input id="ship-phone" name="phone" type="text" inputmode="numeric" maxlength="20" autocomplete="off">
-    {% endif %}
-
-    <div id="ship-captcha-block" style="margin-top:12px;">
-      <label for="ship-captcha-answer">{{ t("portal.captcha_label", default="Please solve the captcha") }}</label>
-      <div style="display:flex; gap:10px; align-items:center;">
-        <span id="ship-captcha-question" style="font-family:ui-monospace,monospace; font-weight:600;"></span>
-        <input id="ship-captcha-answer" name="ship-captcha-answer" type="text" inputmode="numeric" required style="max-width:120px;">
-        <button type="button" id="ship-refresh-captcha" aria-label="{{ t('portal.captcha_refresh', default='Refresh') }}">⟳</button>
+      <div class="form-actions">
+        <button type="submit" id="submit-btn">{{ t("portal.search_button", default="Search") }}</button>
+        <span id="status" class="badge" role="status" aria-live="polite" hidden></span>
       </div>
-    </div>
+    </form>
+  </section>
 
-    <div style="margin-top:14px; display:flex; gap:10px; align-items:center;">
-      <button type="submit" id="ship-submit-btn">{{ t("shipment.track_button", default="Track shipment") }}</button>
-      <span id="ship-status" class="badge" role="status" aria-live="polite" hidden></span>
-    </div>
-  </form>
+  <section id="result" class="card" role="region" aria-live="polite" aria-atomic="true" hidden>
+    <h2 id="result-title" class="hero-title"></h2>
+    <p id="result-reason" class="reason" hidden></p>
+    <dl id="student-fields" class="kv-list"></dl>
+    <h3 class="section-title">{{ t("portal.available_certs", default="Available certificates") }}</h3>
+    <ul id="cert-list" class="cert-list"></ul>
+  </section>
 
-  <div id="ship-result" role="region" aria-live="polite" aria-atomic="true" hidden style="margin-top:14px;">
-    <p id="ship-result-status" style="font-weight:600;"></p>
-    <dl id="ship-result-fields"></dl>
-    <p id="ship-result-updated" class="subtitle"></p>
-  </div>
-</section>
-{% endif %}
+  {% if shipment_enabled %}
+  <section class="card" id="shipment-card">
+    <h2 class="hero-title">{{ t("shipment.title", default="Track your certificate shipment") }}</h2>
+    <p class="subtitle">{{ t("shipment.subtitle", default="Check the delivery status of your certificate.") }}</p>
+    <form id="shipment-form" autocomplete="off">
+      {% if rounds | length > 1 %}
+      <div class="field">
+        <label for="ship-round">{{ t("shipment.label_round", default="Round") }}</label>
+        <select id="ship-round" name="round_id" required>
+          {% for r in rounds %}<option value="{{ r.id }}">{{ r.label }}</option>{% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div class="field">
+        <label for="ship-sbd">{{ t("search.label_registration", default="Registration number") }}</label>
+        <input id="ship-sbd" name="sbd" type="text" required maxlength="64">
+      </div>
+
+      {% if shipment_phone_enabled %}
+      <p class="hint">{{ t("shipment.identity_hint", default="Enter your name or phone number to confirm it's you.") }}</p>
+      {% else %}
+      <p class="hint">{{ t("shipment.identity_hint_name", default="Enter your name to confirm it's you.") }}</p>
+      {% endif %}
+      <div class="field">
+        <label for="ship-name">{{ t("search.label_name", default="Full name") }}</label>
+        <input id="ship-name" name="name" type="text" maxlength="120" autocomplete="off">
+      </div>
+      {% if shipment_phone_enabled %}
+      <div class="field">
+        <label for="ship-phone">{{ t("search.label_phone", default="Phone (last 4 digits)") }}</label>
+        <input id="ship-phone" name="phone" type="text" inputmode="numeric" maxlength="20" autocomplete="off">
+      </div>
+      {% endif %}
+
+      <div id="ship-captcha-block" class="field">
+        <label for="ship-captcha-answer">{{ t("portal.captcha_label", default="Please solve the captcha") }}</label>
+        <div class="captcha-row">
+          <span id="ship-captcha-question"></span>
+          <input id="ship-captcha-answer" name="ship-captcha-answer" type="text" inputmode="numeric" required>
+          <button type="button" id="ship-refresh-captcha" class="btn-icon" aria-label="{{ t('portal.captcha_refresh', default='Refresh') }}">⟳</button>
+        </div>
+      </div>
+
+      {% if rounds | length <= 1 %}
+      <input type="hidden" name="round_id" value="{{ rounds[0].id if rounds else '' }}">
+      {% endif %}
+
+      <div class="form-actions">
+        <button type="submit" id="ship-submit-btn">{{ t("shipment.track_button", default="Track shipment") }}</button>
+        <span id="ship-status" class="badge" role="status" aria-live="polite" hidden></span>
+      </div>
+    </form>
+
+    <div id="ship-result" role="region" aria-live="polite" aria-atomic="true" hidden>
+      <p id="ship-result-status"></p>
+      <dl id="ship-result-fields" class="kv-list"></dl>
+      <p id="ship-result-updated" class="subtitle"></p>
+    </div>
+  </section>
+  {% endif %}
+</div>
 {% endblock %}
 
 {% block scripts %}
@@ -117,6 +179,15 @@
     download: {{ t("portal.download_button", default="Download") | tojson }},
     notFound: {{ t("errors.not_found", default="No certificate found for the provided details.") | tojson }},
     serverError: {{ t("errors.server", default="Something went wrong. Please try again.") | tojson }},
+    fields: {
+      full_name: {{ t("fields.full_name", default="Full name") | tojson }},
+      dob: {{ t("fields.dob", default="Date of birth") | tojson }},
+      sbd: {{ t("fields.sbd", default="Registration number") | tojson }},
+      grade: {{ t("fields.grade", default="Grade") | tojson }},
+      phone: {{ t("fields.phone", default="Phone") | tojson }},
+      school: {{ t("fields.school", default="School") | tojson }},
+      result: {{ t("fields.result", default="Result") | tojson }},
+    },
   };
 
   const form = document.getElementById("search-form");
@@ -146,6 +217,10 @@
     const plain = header.match(/filename\s*=\s*("([^"]*)"|([^;\r\n]+))/i);
     if (plain) return (plain[2] || plain[3] || "").trim() || "certificate.pdf";
     return "certificate.pdf";
+  }
+
+  function fieldLabel(key) {
+    return labels.fields[key] || String(key).replace(/_/g, " ");
   }
 
   function showBadge(ok, text) {
@@ -190,7 +265,7 @@
     for (const [key, value] of Object.entries(data.fields || {})) {
       if (!value) continue;
       const dt = document.createElement("dt");
-      dt.textContent = key;
+      dt.textContent = fieldLabel(key);
       const dd = document.createElement("dd");
       dd.textContent = value;
       fieldsEl.appendChild(dt);
@@ -198,12 +273,13 @@
     }
     for (const cert of data.certificates || []) {
       const li = document.createElement("li");
-      li.style.cssText = "display:flex; justify-content:space-between; padding:10px 0; border-top:1px solid var(--border);";
+      li.className = "cert-row";
       const label = document.createElement("span");
       label.textContent = (cert.round_label || cert.round_id) + " — " + (cert.subject_label || cert.subject_code) + " — " + cert.result_name;
       const download = document.createElement("button");
       download.type = "button";
       download.textContent = labels.download;
+      download.setAttribute("aria-label", labels.download + " — " + (cert.round_label || cert.round_id) + " — " + (cert.subject_label || cert.subject_code));
       download.addEventListener("click", () => submitDownload(cert));
       li.appendChild(label);
       li.appendChild(download);
@@ -299,6 +375,15 @@
     serverError: {{ t("errors.server", default="Something went wrong. Please try again.") | tojson }},
     statusLabel: {{ t("shipment.status_label", default="Status") | tojson }},
     updatedLabel: {{ t("shipment.updated_label", default="Last updated") | tojson }},
+    fields: {
+      full_name: {{ t("fields.full_name", default="Full name") | tojson }},
+      dob: {{ t("fields.dob", default="Date of birth") | tojson }},
+      sbd: {{ t("fields.sbd", default="Registration number") | tojson }},
+      grade: {{ t("fields.grade", default="Grade") | tojson }},
+      phone: {{ t("fields.phone", default="Phone") | tojson }},
+      school: {{ t("fields.school", default="School") | tojson }},
+      result: {{ t("fields.result", default="Result") | tojson }},
+    },
   };
 
   const btn = document.getElementById("ship-submit-btn");
@@ -310,6 +395,10 @@
   const questionEl = document.getElementById("ship-captcha-question");
   const answerEl = document.getElementById("ship-captcha-answer");
   let captchaId = null;
+
+  function fieldLabel(key) {
+    return labels.fields[key] || String(key).replace(/_/g, " ");
+  }
 
   function clearChildren(el) {
     while (el.firstChild) el.removeChild(el.firstChild);
@@ -351,7 +440,7 @@
     for (const [key, value] of Object.entries(data.fields || {})) {
       if (!value) continue;
       const dt = document.createElement("dt");
-      dt.textContent = key;
+      dt.textContent = fieldLabel(key);
       const dd = document.createElement("dd");
       dd.textContent = value;
       fieldsEl.appendChild(dt);
