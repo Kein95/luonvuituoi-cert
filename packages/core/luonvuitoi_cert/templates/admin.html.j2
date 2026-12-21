@@ -5,6 +5,7 @@
 {% block styles %}
 <style>
 #login-card {
+  background: var(--c-login-bg, var(--c-surface));
   max-width: 440px;
   margin: var(--s-7) auto;
   padding: var(--s-6);
@@ -28,7 +29,7 @@
   margin-top: var(--s-5);
 }
 .features-card {
-  background: var(--c-surface-2);
+  background: var(--c-admin-form-bg, var(--c-surface-2));
   border: 2px solid var(--c-border);
   border-radius: var(--radius-md);
   padding: 16px 20px;
@@ -49,13 +50,22 @@
   font-size: var(--fs-small);
 }
 .panel-title { margin: 0 0 var(--s-3); font-size: var(--fs-h4); }
+.panel.lookup-card { background: var(--c-award-bg, var(--c-surface)); }
+.panel.list-card { background: var(--c-team-bg, var(--c-surface)); }
 .lookup-card, .list-card { min-width: 0; }
 .lookup-row { display: flex; gap: 10px; }
 .lookup-row input { flex: 1; min-width: 0; }
 #lookup-result { margin-top: var(--s-4); }
 #lookup-reason { margin-top: var(--s-3); }
 .list-card { margin-top: var(--s-5); }
-#list-form { margin-top: var(--s-3); }
+#list-form {
+  margin-top: var(--s-3);
+  padding: var(--s-4);
+  background: var(--c-admin-form-bg, var(--c-surface));
+  border: 2px solid var(--c-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
+}
 .list-filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -72,6 +82,10 @@
 #list-count:not(:empty) { margin: 0 0 var(--s-2); }
 #list-error { margin-top: var(--s-3); }
 #list-result { margin-top: var(--s-4); }
+#list-result .tbl-wrap {
+  background: var(--c-filters-bg, var(--c-surface));
+  padding: var(--s-3);
+}
 table.atbl { min-width: 760px; }
 @media (max-width: 560px) {
   #login-card { margin: var(--s-4) auto; padding: 20px; }

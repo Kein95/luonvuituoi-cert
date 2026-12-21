@@ -106,5 +106,11 @@
     "list_error_filter": "Enter at least one filter. A name filter needs at least 2 characters.",
     "list_col_extra": "School / Details",
     "error": "Something went wrong. Please try again."
+  },
+  "theme": {
+    "label": "Theme",
+    "neo": "Original",
+    "clay": "Soft",
+    "soft_switch": "Theme: Original / Soft"
   }
 }

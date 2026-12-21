@@ -6,7 +6,10 @@
 
 {% block styles %}
 <style>
+.card.verify-card { background: var(--c-award-bg, var(--c-surface)); }
 #result { margin-top: var(--s-5); }
+#result[data-state="ok"] { background: var(--c-verify-ok-bg, var(--c-surface)); }
+#result[data-state="bad"] { background: var(--c-verify-bad-bg, var(--c-surface)); }
 #result-title { margin-bottom: var(--s-2); }
 #result-reason { margin-top: var(--s-3); }
 #upload-label { cursor: pointer; }
@@ -21,7 +24,7 @@
 {% endblock %}
 
 {% block main %}
-<section class="card">
+<section class="card verify-card">
   <h2 class="hero-title">{{ t("verify.title", default="Certificate Verification") }}</h2>
   <p class="subtitle">{{ t("verify.subtitle", default="Scan the QR from a printed certificate to confirm authenticity.") }}</p>
   <form id="verify-form" autocomplete="off">
@@ -112,6 +115,7 @@
   function render(response) {
     result.hidden = false;
     const valid = !!response.valid;
+    result.dataset.state = valid ? "ok" : "bad";
     resultTitle.textContent = valid ? labels.valid : labels.tampered;
     resultTitle.style.color = valid ? "var(--ok)" : "var(--bad)";
     resultReason.hidden = !response.reason;
