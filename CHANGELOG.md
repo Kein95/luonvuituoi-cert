@@ -4,13 +4,16 @@ All notable changes to LUONVUITUOI-CERT. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-22
+
 - **CI supply-chain hardening**: least-privilege workflow permissions, SHA-pinned actions, gitleaks secret scan, dependency-review, and a push/PR + weekly `pip-audit` gate.
 - **Security hardening**: per-request CSP nonce headers with every inline `<script>`/`<style>` nonce'd (no `unsafe-inline`), secure session cookie flags in production, `TRUSTED_HOSTS` enforcement, 2 MB request body cap, generic 500 handlers, and dependency bumps (Flask 3.1.3, Werkzeug 3.1.9, plus `pip-audit` fixes).
 - **Proxy-aware rate limits**: `TRUST_PROXY_HEADERS=1` now installs Werkzeug's `ProxyFix(x_for=1)`, and every rate limiter, audit row and login guard keys on `request.remote_addr`. Only the rightmost `X-Forwarded-For` hop appended by the trusted proxy counts as the client IP, so rotating the client-controlled leftmost value no longer buys a fresh rate-limit bucket; the per-email login bucket still bounds guessing against one account. The Nginx recipe docs now state that their `X-Forwarded-For` snippet requires `TRUST_PROXY_HEADERS=1`.
 - **Container runtime hardening**: the Dockerfile is now multi-stage so `build-essential` and `curl` stay in the builder stage, the `python:3.11-slim` base is pinned by digest, `gunicorn` is pinned to an exact version, and the image + compose healthchecks probe `/health` with Python's stdlib instead of `curl`.
 - **Docs drift**: `docs/deploy-vercel.md` and `.vi.md` warn that the scaffold's `vercel.json` has no `includeFiles`, so `data/`, `cert.config.json` and `.pem` files would be published as static files on Vercel (inferred from the platform rule verified on HONOR; no CERT portal exists to test it) and list the probe URLs that must answer 404; `docs/season-rollout.md` documents the new font glyph boot/render failures and OFL provenance, and replaces the non-existent `import-shipments --dry-run` example with the real dry-run-by-default / `--commit` usage.
-- Ship SIL OFL fonts with Vietnamese coverage in the demo and the scaffold; boot and render now fail on missing glyphs instead of printing blank boxes.
+- **Vietnamese fonts + glyph guard**: ship SIL OFL fonts with Vietnamese coverage in the demo and the scaffold; boot and render now fail on missing glyphs instead of printing blank boxes.
 - **Workspace version**: root `pyproject.toml` aligned to `1.1.0` to match both packages.
+- **CI**: `pip-audit` keeps `--strict` and adds a dated `--ignore-vuln GHSA-rr9w-vmjp-9cg9` exception for Pillow `<= 13.0.0` (ImageMath integer division/modulo hardware exception; CERT never imports PIL and never calls ImageMath). Remove as soon as a fixed Pillow release exists, and no later than 2027-03-31; Dependabot keeps tracking it.
 
 ## [1.1.0] - 2026-12-21
 
@@ -149,5 +152,7 @@ First public release. Extracts a config-driven certificate portal toolkit from t
 - Postgres/Turso data-layer adapter for deployments that outgrow SQLite.
 - CLI for managing admin users (today: the Python API in `luonvuitoi_cert.auth`).
 
-[1.1.0]: https://github.com/Kein95/luonvuituoi-cert/releases/tag/v1.1.0
-[1.0.0]: https://github.com/Kein95/luonvuituoi-cert/releases/tag/v1.0.0
+[Unreleased]: https://github.com/Kein95/luonvuituoi-cert/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Kein95/luonvuituoi-cert/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/Kein95/luonvuituoi-cert/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/Kein95/luonvuituoi-cert/compare/36d8e9d750ff1eaf61f930ce6c7f5335c3feb17e...v1.0.0

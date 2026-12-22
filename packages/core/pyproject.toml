@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "luonvuitoi-cert"
-version = "1.1.0"
+version = "1.2.0"
 description = "Config-driven certificate portal engine (search / download / QR verify / admin)"
 readme = "README.md"
 license = { text = "MIT" }
