@@ -1,7 +1,9 @@
 """Shared pytest fixtures for engine tests.
 
-Uses the Bitstream Vera TTFs that ship with ReportLab (Apache 2.0) so tests
-don't need any font assets of their own.
+The default fixture font is the Vietnamese-capable SIL OFL Lora face shipped
+with the repo (demo + scaffold) so renders of Vietnamese names (e.g. download
+tests) pass the glyph guard. Tests that need a Latin-only font copy ReportLab's
+bundled Vera.ttf explicitly.
 """
 
 from __future__ import annotations
@@ -17,14 +19,26 @@ from reportlab.pdfgen import canvas
 
 _REPORTLAB_FONTS = Path(reportlab.__file__).parent / "fonts"
 VERA_TTF = _REPORTLAB_FONTS / "Vera.ttf"
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+_LORA_TTF = (
+    _REPO_ROOT
+    / "packages"
+    / "cli"
+    / "luonvuitoi_cert_cli"
+    / "scaffolds"
+    / "default"
+    / "assets"
+    / "fonts"
+    / "Lora[wght].ttf"
+)
 
 
 @pytest.fixture
 def fake_font_file(tmp_path: Path) -> Path:
-    """Copy the bundled Vera.ttf into ``tmp_path/assets/fonts/serif.ttf``."""
+    """Copy the shipped Vietnamese-capable Lora face into ``tmp_path/assets/fonts/serif.ttf``."""
     dest = tmp_path / "assets" / "fonts" / "serif.ttf"
     dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(VERA_TTF, dest)
+    shutil.copy2(_LORA_TTF, dest)
     return dest
 
 

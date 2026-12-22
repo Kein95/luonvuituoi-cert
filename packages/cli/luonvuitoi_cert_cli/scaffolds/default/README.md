@@ -18,7 +18,7 @@ lvt-cert dev                # local dev server at http://localhost:5000
 
 - `cert.config.json`: the single source of truth (project name, rounds, subjects, layout, features).
 - `templates/`: your certificate PDF template(s). Each page corresponds to one (subject, result) cell per `cert.config.json#results`.
-- `assets/fonts/`: TrueType fonts referenced by `cert.config.json#fonts`.
+- `assets/fonts/`: bundled SIL OFL fonts (Pinyon Script for `script`, Lora for `serif`) with their licences and provenance README; both cover Vietnamese. `cert.config.json#fonts` points here.
 - `data/`: SQLite + ingested Excel data lives here.
 - `api/`: Vercel-compatible serverless entrypoints (see the deploy guide).
 

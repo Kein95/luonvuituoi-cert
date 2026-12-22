@@ -46,8 +46,8 @@
     }
   },
   "fonts": {
-    "script": "assets/fonts/script.ttf",
-    "serif": "assets/fonts/serif.ttf"
+    "script": "assets/fonts/PinyonScript-Regular.ttf",
+    "serif": "assets/fonts/Lora[wght].ttf"
   },
   "student_search": {
     "mode": "name_dob_captcha",

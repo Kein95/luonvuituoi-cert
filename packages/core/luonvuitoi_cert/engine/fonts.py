@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import threading
+from collections.abc import Mapping
 from pathlib import Path
 
 from reportlab.pdfbase import pdfmetrics
@@ -104,20 +105,26 @@ class FontRegistry:
         for key in self._config.fonts:
             self.ensure_loaded(key)
 
-    def missing_glyphs(self, font_key: str, text: str) -> str:
-        """Return the distinct non-whitespace characters in ``text`` the font can't render.
+    def cmap(self, font_key: str) -> Mapping[int, int]:
+        """Return ReportLab's parsed ``charToGlyph`` map for the font.
 
-        Uses ReportLab's parsed cmap (``face.charToGlyph``). An empty result
-        means full coverage. Best-effort: if the face doesn't expose a cmap we
-        return "" (can't tell → don't cry wolf). The point is to surface the
-        silent failure where a Latin-only font drops Vietnamese tone marks. The
-        glyph renders as a blank/.notdef box with no error otherwise.
+        Empty mapping when the face exposes no cmap (can't verify coverage).
         """
         psname = self.ensure_loaded(font_key)
         try:
             cmap = getattr(pdfmetrics.getFont(psname).face, "charToGlyph", None)
         except Exception:  # noqa: BLE001 diagnostics only, never block a render
-            return ""
+            return {}
+        return cmap or {}
+
+    def missing_glyphs(self, font_key: str, text: str) -> str:
+        """Return the distinct non-whitespace characters in ``text`` the font can't render.
+
+        Uses ReportLab's parsed cmap (``face.charToGlyph``). An empty result
+        means full coverage. Best-effort: if the face doesn't expose a cmap we
+        return "" (can't tell → don't cry wolf).
+        """
+        cmap = self.cmap(font_key)
         if not cmap:
             return ""
         missing: list[str] = []

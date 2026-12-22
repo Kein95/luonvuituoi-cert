@@ -7,7 +7,6 @@ venv/
 templates/main.pdf
 templates/main-portrait.pdf
 cert.config.portrait.json
-assets/fonts/*.ttf
 data/*.xlsx
 data/*.db
 data/*.db-journal
