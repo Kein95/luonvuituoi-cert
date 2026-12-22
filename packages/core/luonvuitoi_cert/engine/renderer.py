@@ -18,8 +18,8 @@ Design notes:
 
 from __future__ import annotations
 
-import logging
 import textwrap
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
@@ -31,8 +31,6 @@ from reportlab.pdfgen import canvas
 
 from luonvuitoi_cert.config import CertConfig, LayoutField
 from luonvuitoi_cert.engine.fonts import FontRegistry
-
-_LOGGER = logging.getLogger(__name__)
 
 MAX_FIELD_LENGTH = 1000
 """Upper bound on a single field's rendered text length.
@@ -50,9 +48,72 @@ against an accidentally-huge / pathological file blowing up per-request memory
 in pypdf, not an untrusted-upload defense.
 """
 
+VIETNAMESE_ALPHABET = (
+    "AaÁáÀàẢảÃãẠạĂăẮắẰằẲẳẴẵẶặÂâẤấẦầẨẩẪẫẬậBbCcDdĐđEeÉéÈèẺẻẼẽẸẹÊêẾếỀềỂểỄễỆệGgHhIiÍíÌìỈỉĨĩỊị"
+    "KkLlMmNnOoÓóÒòỎỏÕõỌọÔôỐốỒồỔổỖỗỘộƠơỚớỜờỞởỠỡỢợPpQqRrSsTtUuÚúÙùỦủŨũỤụƯưỨứỪừỬửỮữỰựVvXxYyÝýỲỳỶỷỸỹỴỵ"
+)
+BASIC_LATIN_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+TEMPLATE_PUNCTUATION = "-–—·…“”‘’"
+_LOCALE_ALPHABETS: dict[str, str] = {
+    "vi": VIETNAMESE_ALPHABET,
+    "en": BASIC_LATIN_ALPHABET,
+}
+MAX_MISSING_GLYPHS_REPORTED = 12
+"""How many missing characters the error message spells out before ``(+N more)``."""
+
 
 class OverlayError(Exception):
     """Raised when a rendering request can't be fulfilled (missing template, bad page)."""
+
+
+def required_glyphs(locale: str) -> str:
+    """Text every configured font must cover for ``locale`` (alphabet + template punctuation)."""
+    return _LOCALE_ALPHABETS.get(locale, BASIC_LATIN_ALPHABET) + TEMPLATE_PUNCTUATION
+
+
+def missing_glyphs_in(text: str, cmap: Mapping[int, int]) -> str:
+    """Return distinct non-whitespace characters in ``text`` absent from ``cmap``.
+
+    Pure lookup over ReportLab's parsed ``face.charToGlyph`` map. An empty
+    result means full coverage for ``text``.
+    """
+    missing: list[str] = []
+    seen: set[str] = set()
+    for ch in text:
+        if ch.isspace() or ch in seen:
+            continue
+        seen.add(ch)
+        if ord(ch) not in cmap:
+            missing.append(ch)
+    return "".join(missing)
+
+
+def missing_glyph_error(font_file: str, missing: str, locale: str) -> str:
+    """Build the single error message used by the boot guard and render-time refusal."""
+    shown = ", ".join(repr(ch) for ch in missing[:MAX_MISSING_GLYPHS_REPORTED])
+    extra = len(missing) - MAX_MISSING_GLYPHS_REPORTED
+    more = f" (+{extra} more)" if extra > 0 else ""
+    return (
+        f"font file {font_file!r} lacks glyphs for: {shown}{more}; "
+        f"configure a font with full coverage for locale {locale!r}"
+    )
+
+
+def font_coverage_errors(config: CertConfig, project_root: str | Path) -> list[str]:
+    """Check every configured font covers the locale alphabet; return one message per gap.
+
+    Call at boot before serving: a font that lacks glyphs would otherwise draw
+    blank boxes with no error. Raises :class:`FontRegistryError` if a declared
+    font file is missing or invalid.
+    """
+    registry = FontRegistry(config, project_root)
+    required = required_glyphs(config.project.locale)
+    errors: list[str] = []
+    for font_key, font_file in config.fonts.items():
+        missing = missing_glyphs_in(required, registry.cmap(font_key))
+        if missing:
+            errors.append(missing_glyph_error(font_file, missing, config.project.locale))
+    return errors
 
 
 @dataclass(slots=True)
@@ -146,17 +207,12 @@ def render_certificate_bytes(
                 f"({len(text)} > {MAX_FIELD_LENGTH}); truncate upstream"
             )
         psname = fonts.ensure_loaded(spec.font)
-        missing = fonts.missing_glyphs(spec.font, text)
+        missing = missing_glyphs_in(text, fonts.cmap(spec.font))
         if missing:
-            # The font has no glyph for these characters. ReportLab draws a
-            # blank/.notdef box with no error, so a Latin-only font would
-            # silently mangle Vietnamese names. Surface it loudly in the logs.
-            _LOGGER.warning(
-                "font %r lacks glyphs for field %r (chars: %r). Output will show "
-                "blank boxes; configure a font with full coverage for the locale.",
-                spec.font,
-                field_name,
-                missing,
+            # ReportLab draws a blank/.notdef box with no error. Refuse the
+            # whole render so a Latin-only font can never silently mangle names.
+            raise OverlayError(
+                missing_glyph_error(request.config.fonts[spec.font], missing, request.config.project.locale)
             )
         c.setFont(psname, spec.size)
         c.setFillColor(HexColor(spec.color))

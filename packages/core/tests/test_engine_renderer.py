@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import shutil
+from io import BytesIO
 from pathlib import Path
 
 import pytest
@@ -101,6 +103,86 @@ def test_missing_template_file(cert_config, project_root: Path) -> None:  # type
     req = _make_request(cert_config, project_root, name="X")
     with pytest.raises(OverlayError, match="template PDF missing"):
         render_certificate_bytes(req)
+
+
+def test_render_refuses_missing_glyph_and_writes_nothing(cert_config, project_root: Path) -> None:  # type: ignore[no-untyped-def]
+    """A Latin-only font + Vietnamese text must fail the render, not draw boxes."""
+    import reportlab
+
+    vera = Path(reportlab.__file__).parent / "fonts" / "Vera.ttf"
+    shutil.copy2(vera, project_root / "assets" / "fonts" / "serif.ttf")
+    before = sorted(path.relative_to(project_root) for path in project_root.rglob("*"))
+
+    with pytest.raises(OverlayError) as excinfo:
+        render_certificate_bytes(_make_request(cert_config, project_root, name="Nguyễn"))
+
+    message = str(excinfo.value)
+    assert "assets/fonts/serif.ttf" in message
+    assert "lacks glyphs" in message
+    assert "'ễ'" in message
+    after = sorted(path.relative_to(project_root) for path in project_root.rglob("*"))
+    assert before == after, "failed render must not write any output file"
+
+
+def test_shipped_fonts_render_vietnamese_text(tmp_path: Path, fake_template_pdf: Path) -> None:  # type: ignore[no-untyped-def]
+    """Pinyon Script + Lora (demo/scaffold bundle) render the Vietnamese proof strings."""
+    from luonvuitoi_cert.config import CertConfig
+
+    fonts_src = Path(__file__).resolve().parents[3] / "examples" / "demo-academy" / "assets" / "fonts"
+    fonts_dir = tmp_path / "assets" / "fonts"
+    fonts_dir.mkdir(parents=True)
+    shutil.copy2(fonts_src / "PinyonScript-Regular.ttf", fonts_dir / "PinyonScript-Regular.ttf")
+    shutil.copy2(fonts_src / "Lora[wght].ttf", fonts_dir / "Lora[wght].ttf")
+    cfg = CertConfig.model_validate(
+        {
+            "project": {"name": "Demo", "slug": "demo", "locale": "vi"},
+            "rounds": [{"id": "main", "label": "Main", "table": "students", "pdf": "templates/main.pdf"}],
+            "subjects": [{"code": "G", "en": "General", "db_col": "result"}],
+            "results": {"G": {"GOLD": 1}},
+            "data_mapping": {
+                "sbd_col": "sbd",
+                "name_col": "full_name",
+                "dob_col": "dob",
+                "school_col": "school",
+            },
+            "layout": {
+                "page_size": [842, 595],
+                "fields": {
+                    "name": {"x": 421, "y": 302, "font": "script", "size": 32, "align": "center"},
+                    "grade": {"x": 421, "y": 260, "font": "serif", "size": 16, "align": "center"},
+                    "school": {
+                        "x": 421,
+                        "y": 234,
+                        "font": "serif",
+                        "size": 16,
+                        "align": "center",
+                        "wrap": 60,
+                    },
+                },
+            },
+            "fonts": {
+                "script": "assets/fonts/PinyonScript-Regular.ttf",
+                "serif": "assets/fonts/Lora[wght].ttf",
+            },
+        }
+    )
+    out = render_certificate_bytes(
+        OverlayRequest(
+            cfg,
+            tmp_path,
+            "main",
+            1,
+            {
+                "name": "Nguyễn Văn Đức",
+                "grade": "Xuất sắc",
+                "school": "Trường THPT Chuyên Hà Nội – Amsterdam",
+            },
+        )
+    )
+    text = PdfReader(BytesIO(out)).pages[0].extract_text()
+    assert "Nguyễn Văn Đức" in text
+    assert "Xuất sắc" in text
+    assert "Trường THPT Chuyên Hà Nội – Amsterdam" in text
 
 
 def test_wrap_splits_long_school_name(cert_config, project_root: Path, config_dict: dict) -> None:  # type: ignore[no-untyped-def]
