@@ -59,7 +59,14 @@ Image chạy as non-root `app:app` (system UID/GID). Nếu bind-mount `data/` t�
 
 ## Sau reverse proxy
 
-Gunicorn nói HTTP plain; đặt Caddy hoặc Nginx phía trước để terminate TLS và pass `X-Forwarded-For` để rate limiter key theo IP client thật.
+Gunicorn nói HTTP plain; đặt Caddy hoặc Nginx phía trước để terminate TLS. Đoạn
+Nginx dưới đây chỉ hợp lệ khi đi kèm `TRUST_PROXY_HEADERS=1`: khi đó ứng dụng
+bật Werkzeug `ProxyFix(x_for=1)`, chỉ tin hop `X-Forwarded-For` ngoài cùng bên
+phải — địa chỉ mà `$proxy_add_x_forwarded_for` nối thêm từ client kết nối — và
+key rate limit + IP audit theo địa chỉ đó; các giá trị bên trái do client tự gửi
+bị bỏ qua. Không đặt `TRUST_PROXY_HEADERS=1` thì limiter key theo IP của proxy
+(chung một bucket). Đừng bật cờ này khi ứng dụng có thể bị truy cập trực tiếp,
+vì client trực tiếp có thể giả mạo entry ngoài cùng bên phải.
 
 ```nginx
 location / {

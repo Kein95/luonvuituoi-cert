@@ -2,6 +2,27 @@
 
 Runtime Python serverless của Vercel là môi trường production được khuyến nghị cho các cổng quy mô vừa và nhỏ: ngay cả free tier cũng xử lý được hàng nghìn học viên mỗi tháng.
 
+!!! danger "Đừng deploy cohort thật với scaffold hiện tại"
+    `vercel.json` của scaffold không có `includeFiles`. Trên Vercel, file dự án
+    mà serverless function không dùng sẽ được serve tĩnh tại đúng đường dẫn
+    trong repo, và `rewrites` không chạy cho file đó. Vì vậy `data/`,
+    `cert.config.json`, `public_key.pem` và bất kỳ file `.pem` nào đặt trong
+    project sẽ tải được tại URL đoán trước, nằm ngoài header Flask và CSP của
+    ứng dụng. Kết luận này suy ra từ quy tắc nền tảng đã kiểm chứng trên cổng
+    HONOR ROLL (`Kein95/luonvuituoi-honor-roll`); chưa có cổng CERT nào để kiểm
+    chứng trực tiếp.
+
+    Không bao giờ deploy dữ liệu học viên thật hoặc credential thật với cấu hình
+    này. Trước mọi deploy, probe từng URL sau và yêu cầu trả về `404` (danh sách
+    probe tĩnh dùng chung):
+
+    - `/<config>.json` (ví dụ `/cert.config.json`)
+    - `/data/<slug>.db`
+    - `/docs/security.md`
+    - `/scripts/<any>.py`
+    - `/.github/workflows/security.yml`
+    - `/public_key.pem` và `/private_key.pem`
+
 ## Yêu cầu
 
 - Tài khoản Vercel.
