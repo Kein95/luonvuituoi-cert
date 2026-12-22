@@ -2,10 +2,8 @@
 
 Run once after ``pip install luonvuitoi-cert-cli`` to:
 
-1. Copy Bitstream Vera (Apache-2.0) fonts from ReportLab's bundle into
-   ``assets/fonts/{script,serif}.ttf``. Production projects should swap
-   these for real script + serif faces; Vera renders cleanly enough for
-   the demo to look plausible.
+1. Verify the bundled OFL fonts under ``assets/fonts/`` exist (Pinyon
+   Script for the student name, Lora for other text; both cover Vietnamese).
 2. Generate a 2-page certificate template (Gold + Silver) at
    ``templates/main.pdf`` (landscape) with reportlab so no binary PDF is
    checked in, plus a portrait twin at ``templates/main-portrait.pdf``.
@@ -20,12 +18,10 @@ Idempotent: rerunning overwrites the generated artefacts.
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-import reportlab
 from reportlab.lib.colors import HexColor
 from reportlab.pdfgen import canvas
 
@@ -34,15 +30,17 @@ FONTS_DIR = ROOT / "assets" / "fonts"
 TEMPLATES_DIR = ROOT / "templates"
 DATA_DIR = ROOT / "data"
 
-_VERA_SRC = Path(reportlab.__file__).parent / "fonts"
+_FONT_FILES = ("PinyonScript-Regular.ttf", "Lora[wght].ttf")
 
 
-def copy_fonts() -> None:
-    FONTS_DIR.mkdir(parents=True, exist_ok=True)
-    # Vera (Sans) for both script + serif slots — demo only; swap for real
-    # typefaces when you customise the project.
-    shutil.copy2(_VERA_SRC / "Vera.ttf", FONTS_DIR / "serif.ttf")
-    shutil.copy2(_VERA_SRC / "VeraBI.ttf", FONTS_DIR / "script.ttf")
+def verify_fonts() -> None:
+    """The OFL fonts are committed under assets/fonts/ (see its README)."""
+    missing = [name for name in _FONT_FILES if not (FONTS_DIR / name).is_file()]
+    if missing:
+        raise SystemExit(
+            f"missing bundled fonts under {FONTS_DIR}: {', '.join(missing)}; "
+            "restore them from git or see assets/fonts/README.md"
+        )
 
 
 def render_template_pdf() -> None:
@@ -214,7 +212,7 @@ def seed_students() -> None:
 
 def main() -> int:
     print("demo-academy: preparing assets...")
-    copy_fonts()
+    verify_fonts()
     print(f"  -> fonts under {FONTS_DIR.relative_to(ROOT)}")
     render_template_pdf()
     render_portrait_template_pdf()

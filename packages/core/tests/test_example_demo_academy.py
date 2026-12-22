@@ -58,7 +58,27 @@ def test_prepare_demo_copies_expected_font_slots() -> None:
     cfg = load_config(EXAMPLE_DIR / "cert.config.json")
     assert set(cfg.fonts.keys()) == {"script", "serif"}
     for font_key, relative_path in cfg.fonts.items():
-        # Paths are relative; the .ttf file lands there only after prepare_demo runs.
-        # We just assert the config side of the contract; the file presence isn't
-        # part of a committed-repo invariant.
         assert relative_path.endswith(".ttf"), (font_key, relative_path)
+
+
+@pytest.mark.skipif(
+    not (EXAMPLE_DIR / "cert.config.json").exists(),
+    reason="examples/demo-academy not present - run from repo root.",
+)
+def test_shipped_demo_fonts_cover_vietnamese_alphabet() -> None:
+    """A later font swap must not reintroduce blank boxes for Vietnamese text."""
+    from luonvuitoi_cert.config import load_config_dict
+    from luonvuitoi_cert.engine.renderer import font_coverage_errors, required_glyphs
+
+    raw = json.loads((EXAMPLE_DIR / "cert.config.json").read_text(encoding="utf-8"))
+    raw["project"]["locale"] = "vi"
+    cfg = load_config_dict(raw)
+    for relative_path in cfg.fonts.values():
+        assert (EXAMPLE_DIR / relative_path).is_file(), relative_path
+    for licence in ("OFL-PinyonScript.txt", "OFL-Lora.txt"):
+        assert (EXAMPLE_DIR / "assets" / "fonts" / licence).is_file(), licence
+    assert font_coverage_errors(cfg, EXAMPLE_DIR) == []
+    # Explicitly pin the alphabet (incl. Đ/đ) and template punctuation.
+    required = required_glyphs("vi")
+    for ch in "Đđễệ–—·…“”‘’":
+        assert ch in required

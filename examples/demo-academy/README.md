@@ -2,7 +2,7 @@
 
 A full-feature LUONVUITUOI-CERT example: QR verification + shipment tracking + multi-role admin, all wired against a generated two-page certificate template and 10 Faker-invented students.
 
-The repository deliberately does not ship binary PDFs or licensed font files. Running `prepare_demo.py` bootstraps the local copies from Apache-2.0 fonts bundled with ReportLab and a reproducible template drawn at script time.
+The repository deliberately does not ship binary PDFs. It ships two SIL OFL fonts under `assets/fonts/` (Pinyon Script for the student name, Lora for other text; both cover Vietnamese — see `assets/fonts/README.md`). Running `prepare_demo.py` checks those fonts and draws a reproducible template at script time.
 
 ## Setup
 
@@ -23,7 +23,7 @@ demo-academy/
 ├── cert.config.json
 ├── prepare_demo.py
 ├── templates/main.pdf         # 2-page GOLD / SILVER template drawn by reportlab
-├── assets/fonts/{serif,script}.ttf   # Bitstream Vera copies (Apache-2.0)
+├── assets/fonts/              # Pinyon Script + Lora (SIL OFL 1.1) + licences
 ├── data/students.xlsx         # 10 fake students, seed=42 so reproducible
 ├── private_key.pem            # from gen-keys; do not commit
 └── public_key.pem             # safe to ship

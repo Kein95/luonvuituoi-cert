@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from pathlib import Path
 
@@ -118,6 +119,43 @@ def test_unknown_cert_env_fails_closed(minimal_project: Path, monkeypatch: pytes
     monkeypatch.setenv("CERT_ENV", "staging")
     with pytest.raises(RuntimeError, match="Invalid CERT_ENV"):
         _boot(minimal_project)
+
+
+def _set_locale(project: Path, locale: str) -> Path:
+    cfg_path = project / "cert.config.json"
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    cfg["project"]["locale"] = locale
+    cfg_path.write_text(json.dumps(cfg), encoding="utf-8")
+    return cfg_path
+
+
+def test_boot_refuses_latin_only_font_in_vietnamese_locale(minimal_project: Path) -> None:
+    """A Latin-only font (ReportLab Vera) must refuse to boot for locale vi."""
+    _set_locale(minimal_project, "vi")
+    with pytest.raises(RuntimeError) as excinfo:
+        _boot(minimal_project)
+    message = str(excinfo.value)
+    assert "Refusing to boot" in message
+    assert "assets/fonts/serif.ttf" in message
+    assert "lacks glyphs" in message
+    assert "'Ả', 'ả', 'Ạ'" in message  # first missing Vietnamese characters
+
+
+def test_dev_command_refuses_latin_only_font_in_vietnamese_locale(
+    minimal_project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from luonvuitoi_cert_cli.main import app
+    from typer.testing import CliRunner
+
+    cfg_path = _set_locale(minimal_project, "vi")
+    monkeypatch.setenv("JWT_SECRET", _STRONG_SECRET)
+    result = CliRunner().invoke(
+        app,
+        ["dev", "--config", str(cfg_path), "--root", str(minimal_project)],
+    )
+    assert result.exit_code == 1, result.output
+    assert "assets/fonts/serif.ttf" in result.output
+    assert "lacks glyphs" in result.output
 
 
 def test_development_warning_never_logs_secret_values_or_lengths(

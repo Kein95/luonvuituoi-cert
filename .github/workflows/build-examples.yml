@@ -40,8 +40,10 @@ jobs:
           python prepare_demo.py
           lvt-cert gen-keys
           test -f templates/main.pdf
-          test -f assets/fonts/serif.ttf
-          test -f assets/fonts/script.ttf
+          test -f assets/fonts/PinyonScript-Regular.ttf
+          test -f 'assets/fonts/Lora[wght].ttf'
+          test -f assets/fonts/OFL-PinyonScript.txt
+          test -f assets/fonts/OFL-Lora.txt
           test -f data/students.xlsx
           test -f private_key.pem
           test -f public_key.pem

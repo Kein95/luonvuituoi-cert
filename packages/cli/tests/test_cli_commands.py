@@ -44,17 +44,10 @@ def test_scaffolded_vercel_entrypoint_builds_flask_app(tmp_path: Path) -> None:
     """Regression: the scaffolded api/index.py must load a working Flask app."""
     target = tmp_path / "v-portal"
     runner.invoke(app, ["init", str(target), "--slug", "v-portal", "--non-interactive"])
-    # Scaffold the remaining assets the Flask build_app needs (templates + a
-    # placeholder PDF + a real font so the config validates at runtime).
+    # Fonts ship with the scaffold; add the template PDF build_app needs.
     (target / "templates").mkdir(exist_ok=True)
-    import shutil
-
-    import reportlab
     from reportlab.pdfgen import canvas
 
-    vera = Path(reportlab.__file__).parent / "fonts" / "Vera.ttf"
-    (target / "assets" / "fonts").mkdir(parents=True, exist_ok=True)
-    shutil.copy2(vera, target / "assets" / "fonts" / "serif.ttf")
     pdf = target / "templates" / "main.pdf"
     c = canvas.Canvas(str(pdf), pagesize=(842, 595))
     c.drawString(100, 500, "T")
@@ -84,6 +77,60 @@ def test_vercel_json_rewrites_catch_all(tmp_path: Path) -> None:
     assert len(rewrites) == 1
     assert rewrites[0]["source"] == "/(.*)"
     assert rewrites[0]["destination"] == "/api/index"
+
+
+def test_init_ships_vietnamese_fonts_and_licences(tmp_path: Path) -> None:
+    """Scaffold ships OFL fonts + licences and its first boot/render works."""
+    from luonvuitoi_cert.config import load_config
+    from luonvuitoi_cert.engine import OverlayRequest, render_certificate_bytes
+    from luonvuitoi_cert_cli.server import build_app
+    from reportlab.pdfgen import canvas
+
+    target = tmp_path / "vi-portal"
+    result = runner.invoke(
+        app,
+        ["init", str(target), "--slug", "vi-portal", "--locale", "vi", "--non-interactive"],
+    )
+    assert result.exit_code == 0, result.output
+    fonts_dir = target / "assets" / "fonts"
+    for name in (
+        "PinyonScript-Regular.ttf",
+        "Lora[wght].ttf",
+        "OFL-PinyonScript.txt",
+        "OFL-Lora.txt",
+        "README.md",
+    ):
+        assert (fonts_dir / name).is_file(), name
+    cfg_raw = json.loads((target / "cert.config.json").read_text(encoding="utf-8"))
+    assert cfg_raw["project"]["locale"] == "vi"
+    assert cfg_raw["fonts"] == {
+        "script": "assets/fonts/PinyonScript-Regular.ttf",
+        "serif": "assets/fonts/Lora[wght].ttf",
+    }
+
+    (target / "templates").mkdir(exist_ok=True)
+    template = target / "templates" / "main.pdf"
+    c = canvas.Canvas(str(template), pagesize=(842, 595))
+    c.drawString(100, 500, "T")
+    c.showPage()
+    c.save()
+
+    flask_app = build_app(target / "cert.config.json", target)
+    assert flask_app.test_client().get("/health").status_code == 200
+    cfg = load_config(target / "cert.config.json")
+    pdf = render_certificate_bytes(
+        OverlayRequest(
+            cfg,
+            target,
+            "main",
+            1,
+            {
+                "name": "Nguyễn Văn Đức",
+                "school": "Trường THPT Chuyên Hà Nội – Amsterdam",
+            },
+        )
+    )
+    assert pdf.startswith(b"%PDF")
 
 
 def test_init_refuses_non_empty_target(tmp_path: Path) -> None:

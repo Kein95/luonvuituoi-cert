@@ -29,9 +29,11 @@ lvt-cert ingest data/students.xlsx
 lvt-cert dev                           # http://127.0.0.1:5000
 ```
 
-The committed config is validated by `CertConfig` at `init` time. Replace the
+The committed config is validated by `CertConfig` at `init` time. The scaffold
+ships SIL OFL fonts (Pinyon Script + Lora) that cover Vietnamese; replace the
 generated `cert.config.json`, templates, and fonts with the real project before
-deploying; see [quickstart](https://kein95.github.io/luonvuituoi-cert/quickstart/)
+deploying. Configured fonts must cover the locale alphabet or boot/render is
+refused; see [quickstart](https://kein95.github.io/luonvuituoi-cert/quickstart/)
 and [season rollout](https://kein95.github.io/luonvuituoi-cert/season-rollout/).
 
 ## Commands

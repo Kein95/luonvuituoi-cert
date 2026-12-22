@@ -38,7 +38,11 @@ def dev(
         console.print(f"[red]ERR[/] config not found: {config_path}")
         raise typer.Exit(code=1)
 
-    app_instance = build_app(config_path, project_root)
+    try:
+        app_instance = build_app(config_path, project_root)
+    except RuntimeError as e:
+        console.print(f"[red]ERR[/] {e}")
+        raise typer.Exit(code=1) from e
     console.print(f"[green]OK[/] dev server at [cyan]http://{host}:{port}[/]")
     console.print(f"  config: {config_path}")
     console.print(f"  root:   {project_root}")
