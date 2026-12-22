@@ -48,7 +48,7 @@ def render_template_pdf() -> None:
     target = TEMPLATES_DIR / "main.pdf"
     landscape_a5 = (842, 595)
     c = canvas.Canvas(str(target), pagesize=landscape_a5)
-    for page_no, (tier, accent) in enumerate(
+    for _page_no, (tier, accent) in enumerate(
         [("GOLD", HexColor("#B68800")), ("SILVER", HexColor("#737373"))], start=1
     ):
         _draw_certificate_page(c, tier, accent, landscape_a5)

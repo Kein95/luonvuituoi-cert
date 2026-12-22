@@ -14,6 +14,7 @@ from luonvuitoi_cert.ui.pages import (
     PageRenderError,
     render_admin_page,
     render_certificate_checker_page,
+    render_not_found_page,
     render_student_portal_page,
 )
 from luonvuitoi_cert.ui.static_assets import StaticAssetError, read_static_asset
@@ -27,5 +28,6 @@ __all__ = [
     "read_static_asset",
     "render_admin_page",
     "render_certificate_checker_page",
+    "render_not_found_page",
     "render_student_portal_page",
 ]

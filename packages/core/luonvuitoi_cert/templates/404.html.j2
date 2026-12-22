@@ -1,0 +1,46 @@
+{% extends "base.html.j2" %}
+
+{% block title %}{{ t("not_found.title", default="Page not found") }} — {{ project.name }}{% endblock %}
+
+{% block main_attrs %} class="narrow"{% endblock %}
+
+{% block styles %}
+<style nonce="{{ csp_nonce }}">
+.not-found { max-width: 560px; margin: var(--s-6) auto 0; padding: var(--s-7) var(--s-4); }
+.not-found-code {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(4rem, 14vw, 7rem);
+  line-height: 1;
+  letter-spacing: var(--track-display);
+  color: var(--c-accent-2);
+}
+.not-found-title { margin: var(--s-3) 0 var(--s-2); font-size: var(--fs-h3); }
+.not-found-desc { color: var(--c-ink-muted); margin: 0 0 var(--s-5); }
+.not-found-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-3); }
+.not-found-actions .btn svg { width: 18px; height: 18px; }
+@media (max-width: 560px) {
+  .not-found { margin-top: var(--s-4); padding: var(--s-5) var(--s-4); }
+  .not-found-actions { flex-direction: column; }
+  .not-found-actions .btn { width: 100%; }
+}
+</style>
+{% endblock %}
+
+{% block main %}
+<section class="empty not-found">
+  <div class="not-found-code" aria-hidden="true">404</div>
+  <h2 class="not-found-title">{{ t("not_found.title", default="Page not found") }}</h2>
+  <p class="not-found-desc">{{ t("not_found.subtitle", default="The page you are looking for does not exist or has been moved.") }}</p>
+  <div class="not-found-actions">
+    <a class="btn btn-primary" href="/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>
+      {{ t("not_found.home", default="Back to portal") }}
+    </a>
+    <a class="btn" href="/certificate-checker">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
+      {{ t("not_found.verify", default="Verify a certificate") }}
+    </a>
+  </div>
+</section>
+{% endblock %}

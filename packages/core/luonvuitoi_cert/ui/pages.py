@@ -108,3 +108,16 @@ def render_admin_page(
         }
     )
     return _render("admin.html.j2", context)
+
+
+def render_not_found_page(
+    *,
+    config: CertConfig,
+    locale: Locale,
+    csp_nonce: str | None = None,
+) -> str:
+    """Render the branded 404 page in the shared site layout."""
+    context = build_page_context(config, locale)
+    context["csp_nonce"] = csp_nonce
+    context["active_nav"] = None
+    return _render("404.html.j2", context)

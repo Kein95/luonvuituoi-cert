@@ -4,6 +4,10 @@ All notable changes to LUONVUITUOI-CERT. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+
+- **Branded 404 page**: unknown routes now render a localized page in the shared site layout (skip link, theme toggle, header/footer) with links back to the portal and Certificate-Checker instead of Flask's default plain-text 404; `/api/*` 404s return JSON `{"error": "not found"}`.
+
 ## [1.2.0] - 2026-12-22
 
 - **CI supply-chain hardening**: least-privilege workflow permissions, SHA-pinned actions, gitleaks secret scan, dependency-review, and a push/PR + weekly `pip-audit` gate.
