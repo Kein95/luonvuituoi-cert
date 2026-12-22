@@ -4,6 +4,12 @@
     "verify": "Verify",
     "admin": "Admin"
   },
+  "not_found": {
+    "title": "Page not found",
+    "subtitle": "The page you are looking for does not exist or has been moved.",
+    "home": "Back to portal",
+    "verify": "Verify a certificate"
+  },
   "fields": {
     "full_name": "Full name",
     "dob": "Date of birth",

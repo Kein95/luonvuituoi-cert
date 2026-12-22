@@ -56,6 +56,7 @@ from luonvuitoi_cert.ui import (
     read_static_asset,
     render_admin_page,
     render_certificate_checker_page,
+    render_not_found_page,
     render_student_portal_page,
 )
 
@@ -376,6 +377,13 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
     @app.errorhandler(DraftError)
     def _draft_err(e):  # type: ignore[no-untyped-def]
         return jsonify({"error": str(e)}), 400
+
+    @app.errorhandler(404)
+    def _not_found(e):  # type: ignore[no-untyped-def]
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "not found"}), 404
+        html = render_not_found_page(config=config, locale=locale, csp_nonce=g.csp_nonce)
+        return Response(html, status=404, mimetype="text/html")
 
     @app.errorhandler(500)
     def _internal_error(e):  # type: ignore[no-untyped-def]

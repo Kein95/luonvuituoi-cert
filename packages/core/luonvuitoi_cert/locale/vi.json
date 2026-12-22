@@ -4,6 +4,12 @@
     "verify": "Xác minh",
     "admin": "Quản trị"
   },
+  "not_found": {
+    "title": "Không tìm thấy trang",
+    "subtitle": "Trang bạn tìm kiếm không tồn tại hoặc đã được di chuyển.",
+    "home": "Về cổng chứng chỉ",
+    "verify": "Xác minh chứng chỉ"
+  },
   "fields": {
     "full_name": "Họ và tên",
     "dob": "Ngày sinh",
