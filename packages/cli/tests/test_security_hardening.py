@@ -9,6 +9,7 @@ from pathlib import Path
 import luonvuitoi_cert_cli.server.app as server_app
 import pytest
 from flask import session
+from luonvuitoi_cert.api import rate_limiter
 from luonvuitoi_cert.auth import LoginError, TokenError
 from luonvuitoi_cert_cli.main import app as cli_app
 from luonvuitoi_cert_cli.server import build_app
@@ -186,6 +187,39 @@ def test_trusted_hosts_defaults_and_override(portal_project: Path, monkeypatch: 
     override_client = override_app.test_client()
     assert override_client.get("/health", headers={"Host": "portal.example"}).status_code == 200
     assert override_client.get("/health", headers={"Host": "localhost"}).status_code == 400
+
+
+def test_login_rate_limit_ignores_rotating_leftmost_xff(
+    portal_project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ProxyFix(x_for=1) keys on the rightmost hop; a rotating leftmost value buys nothing."""
+    monkeypatch.setenv("TRUST_PROXY_HEADERS", "1")
+    # Freeze the fixed window so the 11th attempt lands in the same counter.
+    monkeypatch.setattr(rate_limiter.time, "time", lambda: 1_700_000_000.0)
+    client = _build(portal_project).test_client()
+
+    rotated = [
+        client.post(
+            "/api/admin/login",
+            json={"email": f"rotating-{i}@example.test", "password": "wrong"},
+            headers={"X-Forwarded-For": f"10.0.0.{i}, 203.0.113.7"},
+        ).status_code
+        for i in range(11)
+    ]
+    assert rotated[:10] == [401] * 10, rotated
+    assert rotated[10] == 429, rotated
+
+    # The per-email bucket still bounds guessing against one account from new IPs.
+    same_email = [
+        client.post(
+            "/api/admin/login",
+            json={"email": "target@example.test", "password": "wrong"},
+            headers={"X-Forwarded-For": f"10.1.0.{i}, 198.51.100.{i + 1}"},
+        ).status_code
+        for i in range(11)
+    ]
+    assert same_email[:10] == [401] * 10, same_email
+    assert same_email[10] == 429, same_email
 
 
 def test_500_handler_never_leaks_traceback(portal_project: Path, monkeypatch: pytest.MonkeyPatch) -> None:

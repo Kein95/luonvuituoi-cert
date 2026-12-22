@@ -94,19 +94,24 @@ _INVALID_ADMIN_TOKEN_ERROR = "invalid or expired admin token"
 def _trust_proxy_headers() -> bool:
     """Whether the deploy sits behind a trusted reverse proxy.
 
-    H5 fix: blindly reading ``X-Forwarded-For`` lets a direct client spoof
-    their IP for rate-limit buckets. Only trust the header when the operator
-    has set ``TRUST_PROXY_HEADERS=1`` (meaning they deployed behind Nginx /
-    Caddy / Vercel / a known LB that overwrites the header).
+    Only when the operator sets ``TRUST_PROXY_HEADERS=1`` (meaning Nginx /
+    Caddy / Vercel / a known LB sits in front) does ``build_app`` install
+    Werkzeug's ``ProxyFix(x_for=1)``. That trusts only the rightmost
+    ``X-Forwarded-For`` hop appended by the proxy; anything the client put in
+    the header to the left of it is ignored.
     """
     return os.getenv("TRUST_PROXY_HEADERS", "").strip().lower() in {"1", "true", "yes"}
 
 
 def _client_id() -> str:
-    if _trust_proxy_headers():
-        fwd = request.headers.get("X-Forwarded-For", "")
-        if fwd:
-            return fwd.split(",")[0].strip() or (request.remote_addr or "anon")
+    """Key rate limits and audit rows on the peer address.
+
+    Behind a trusted proxy ``ProxyFix(x_for=1)`` rewrites ``REMOTE_ADDR`` to
+    the rightmost ``X-Forwarded-For`` entry (the hop the proxy appended for
+    the connecting client); without it ``REMOTE_ADDR`` is the direct peer.
+    ``_client_id`` never parses the header itself, so a client-controlled
+    leftmost value cannot rotate the rate-limit bucket.
+    """
     return request.remote_addr or "anon"
 
 
@@ -305,6 +310,10 @@ def build_app(config_path: Path, project_root: Path) -> Flask:
         PERMANENT_SESSION_LIFETIME=SESSION_LIFETIME,
         TRUSTED_HOSTS=_trusted_hosts(mode=mode),
     )
+    if _trust_proxy_headers():
+        from werkzeug.middleware.proxy_fix import ProxyFix
+
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)  # type: ignore[method-assign]
 
     @app.before_request
     def _assign_csp_nonce() -> None:  # type: ignore[no-untyped-def]

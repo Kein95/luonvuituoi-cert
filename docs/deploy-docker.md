@@ -63,7 +63,15 @@ interaction. Dockerfile + compose healthcheck probes it every 30s.
 
 ## Behind a reverse proxy
 
-Gunicorn speaks plain HTTP; put Caddy or Nginx in front to terminate TLS and pass `X-Forwarded-For` so the rate limiter keys off the real client IP.
+Gunicorn speaks plain HTTP; put Caddy or Nginx in front to terminate TLS. The
+Nginx snippet below stays valid only together with `TRUST_PROXY_HEADERS=1`:
+when it is set the app installs Werkzeug's `ProxyFix(x_for=1)`, which trusts
+only the rightmost `X-Forwarded-For` entry — the hop appended by
+`$proxy_add_x_forwarded_for` for the connecting client — and keys rate limits
+and audit IPs on that address. Client-supplied entries to the left are ignored.
+Without `TRUST_PROXY_HEADERS=1` the limiter keys on the proxy's own address (one
+shared bucket). Never set the flag when the app is reachable directly: a direct
+client could forge the rightmost entry.
 
 ```nginx
 location / {

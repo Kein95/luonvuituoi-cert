@@ -6,8 +6,8 @@
 - H3: ``CertConfig.rounds`` is capped at 20 entries.
 - H4: Activity-log webhook dispatch uses a bounded executor, not an
   unbounded daemon thread per call.
-- H5: ``_client_id`` only honors ``X-Forwarded-For`` when
-  ``TRUST_PROXY_HEADERS`` is truthy.
+- H5: ``X-Forwarded-For`` is trusted only when ``TRUST_PROXY_HEADERS`` is
+  truthy, and then only via ``ProxyFix(x_for=1)`` (the rightmost hop).
 """
 
 from __future__ import annotations
@@ -125,7 +125,9 @@ def test_client_id_ignores_xff_without_trust_flag(monkeypatch: pytest.MonkeyPatc
     assert resp.json["client_id"] == "5.6.7.8"
 
 
-def test_client_id_honors_xff_when_trusted(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_client_id_uses_rightmost_xff_hop_when_trusted(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     monkeypatch.setenv("TRUST_PROXY_HEADERS", "1")
     _make_minimal_config(tmp_path)
     from luonvuitoi_cert_cli.server import build_app
@@ -146,7 +148,9 @@ def test_client_id_honors_xff_when_trusted(monkeypatch: pytest.MonkeyPatch, tmp_
         headers={"X-Forwarded-For": "1.2.3.4, 10.0.0.1"},
         environ_overrides={"REMOTE_ADDR": "5.6.7.8"},
     )
-    assert resp.json["client_id"] == "1.2.3.4"
+    # ProxyFix(x_for=1) trusts only the proxy-appended rightmost hop, never the
+    # client-controlled leftmost value.
+    assert resp.json["client_id"] == "10.0.0.1"
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────

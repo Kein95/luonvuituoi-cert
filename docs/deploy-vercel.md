@@ -2,6 +2,27 @@
 
 Vercel's Python serverless runtime is the recommended production target for small-to-medium portals. The free tier handles thousands of monthly students.
 
+!!! danger "Do not deploy a real cohort with the current scaffold"
+    The scaffold's `vercel.json` has no `includeFiles`. On Vercel, a project
+    file that the serverless function does not consume is served as static
+    output at its repository path, and `rewrites` never runs for it. So
+    `data/`, `cert.config.json`, `public_key.pem` and any other `.pem` file
+    placed in the project would be downloadable at predictable URLs, outside
+    the app's Flask headers and CSP. This is inferred from the platform rule
+    verified on the sibling HONOR ROLL portal (`Kein95/luonvuituoi-honor-roll`);
+    no CERT portal exists to test it directly.
+
+    Never deploy real student data or real credentials with this
+    configuration. Before any deploy, probe each of these URLs and require
+    `404` (the shared static-file probe list):
+
+    - `/<config>.json` (for example `/cert.config.json`)
+    - `/data/<slug>.db`
+    - `/docs/security.md`
+    - `/scripts/<any>.py`
+    - `/.github/workflows/security.yml`
+    - `/public_key.pem` and `/private_key.pem`
+
 ## Prerequisites
 
 - A Vercel account.

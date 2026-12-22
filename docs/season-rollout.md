@@ -54,8 +54,11 @@ và test `packages/core/tests/test_schema_export.py` để `cert.schema.json` kh
 
 1. Đặt PDF template vào `templates/` đúng đường dẫn `rounds[].pdf`; kiểm tra thứ
    tự page khớp bảng `results`.
-2. Đặt TTF vào `assets/fonts/`; font phải có glyph tiếng Việt (renderer log cảnh
-   báo nếu thiếu glyph thay vì âm thầm ra ô trống).
+2. Đặt TTF vào `assets/fonts/`; font phải có glyph tiếng Việt. Boot từ chối chạy
+   khi font được khai báo thiếu glyph của bảng chữ cái locale; lúc render, ký tự
+   font không hỗ trợ sẽ báo lỗi thay vì in ô trống. Font ship sẵn có giấy phép
+   SIL OFL, phủ đầy đủ tiếng Việt; nguồn gốc ghi trong `README.md` của thư mục
+   `assets/fonts/`.
 3. Bật QR thì chạy `lvt-cert gen-keys` (khóa riêng tạo mode `0600`) và khai báo
    `features.qr_verify.public_key_path` / `private_key_path`; **không commit
    `private_key.pem`**, chỉ ship public key.
@@ -114,8 +117,9 @@ Thiết lập tối thiểu cho production:
 - `ADMIN_DEFAULT_PASSWORD` là mật khẩu thật, không phải `change-me`.
 - `PUBLIC_BASE_URL` = origin thật (chặn Host-header injection cho magic-link/QR);
   `ALLOWED_ORIGINS` = danh sách origin cụ thể.
-- `TRUST_PROXY_HEADERS=1` **chỉ khi** sau reverse proxy ghi đè `X-Forwarded-For`;
-  `FORCE_HSTS=1` **chỉ khi** TLS được terminate ở proxy.
+- `TRUST_PROXY_HEADERS=1` **chỉ khi** sau reverse proxy (ghi đè hoặc nối thêm
+  `X-Forwarded-For`; app chỉ tin hop ngoài cùng bên phải) và app không truy cập
+  trực tiếp; `FORCE_HSTS=1` **chỉ khi** TLS được terminate ở proxy.
 - `KV_BACKEND=upstash` hoặc `vercel-kv` nếu `WEB_CONCURRENCY > 1`; với `local`
   giữ `WEB_CONCURRENCY=1`.
 - `otp_email` / `magic_link`: đặt `RESEND_API_KEY` + `CERT_EMAIL_FROM` (hoặc
@@ -170,9 +174,9 @@ Chụp screenshot bằng trình duyệt thật (Playwright), không chỉ unit t
   chắc chắn báo invalid.
 - Đăng nhập admin (`super-admin`), tra cứu SBD, bật/tắt feature gate công khai;
   kiểm tra `POST /api/admin/logout` thu hồi token.
-- Nếu bật shipment: nhập carrier bằng `lvt-cert import-shipments --dry-run` rồi
-  `--commit`; kiểm tra thẻ vận chuyển trên cổng học viên (CAPTCHA + tên/4 số cuối
-  điện thoại).
+- Nếu bật shipment: nhập carrier bằng `lvt-cert import-shipments <file>` (mặc
+  định là dry-run, không ghi DB; chỉ thêm `--commit` mới ghi); kiểm tra thẻ vận
+  chuyển trên cổng học viên (CAPTCHA + tên/4 số cuối điện thoại).
 - Mở DevTools: không lỗi console/CSP, không tràn ngang ở 390px; lưu screenshot
   và kết quả kiểm tra làm bằng chứng (không đưa ảnh chụp dữ liệu thật vào repo).
 
