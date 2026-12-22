@@ -12,7 +12,7 @@ All notable changes to LUONVUITUOI-CERT. Format follows [Keep a Changelog](https
 - **Container runtime hardening**: the Dockerfile is now multi-stage so `build-essential` and `curl` stay in the builder stage, the `python:3.11-slim` base is pinned by digest, `gunicorn` is pinned to an exact version, and the image + compose healthchecks probe `/health` with Python's stdlib instead of `curl`.
 - **Docs drift**: `docs/deploy-vercel.md` and `.vi.md` warn that the scaffold's `vercel.json` has no `includeFiles`, so `data/`, `cert.config.json` and `.pem` files would be published as static files on Vercel (inferred from the platform rule verified on HONOR; no CERT portal exists to test it) and list the probe URLs that must answer 404; `docs/season-rollout.md` documents the new font glyph boot/render failures and OFL provenance, and replaces the non-existent `import-shipments --dry-run` example with the real dry-run-by-default / `--commit` usage.
 - **Vietnamese fonts + glyph guard**: ship SIL OFL fonts with Vietnamese coverage in the demo and the scaffold; boot and render now fail on missing glyphs instead of printing blank boxes.
-- **Workspace version**: root `pyproject.toml` aligned to `1.1.0` to match both packages.
+- **Workspace version**: root `pyproject.toml` had stayed at `0.1.0` since the bootstrap; it now carries the same version as both packages.
 - **CI**: `pip-audit` keeps `--strict` and adds a dated `--ignore-vuln GHSA-rr9w-vmjp-9cg9` exception for Pillow `<= 13.0.0` (ImageMath integer division/modulo hardware exception; CERT never imports PIL and never calls ImageMath). Remove as soon as a fixed Pillow release exists, and no later than 2027-03-31; Dependabot keeps tracking it.
 
 ## [1.1.0] - 2026-12-21
