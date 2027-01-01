@@ -1,5 +1,5 @@
 # Base image pinned by digest (python:3.11-slim).
-FROM python:3.11-slim@sha256:07d4824036af339fa1b6ef769cc99d9c10a141769538b52b3b597c84f7a7b535 AS builder
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS builder
 
 ENV PIP_NO_CACHE_DIR=1
 
@@ -20,7 +20,7 @@ RUN python -m venv /opt/venv \
     && rm -rf /app/_build
 
 # Runtime stage: no build toolchain, no curl, no pip cache.
-FROM python:3.11-slim@sha256:07d4824036af339fa1b6ef769cc99d9c10a141769538b52b3b597c84f7a7b535
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 
 # WEB_CONCURRENCY defaults to 1: the default KV backend is 'local', which is
 # only single-process safe. Running >1 worker requires a REST KV backend
